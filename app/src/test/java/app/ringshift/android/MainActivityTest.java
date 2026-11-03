@@ -1,0 +1,121 @@
+package app.ringshift.android;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+import android.os.Looper;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.core.app.ApplicationProvider;
+
+import app.ringshift.R;
+import app.ringshift.core.AppState;
+import app.ringshift.core.Mode;
+import app.ringshift.core.Track;
+import app.ringshift.data.SharedPrefsStore;
+import app.ringshift.data.StateRepository;
+import app.ringshift.ui.MainActivity;
+
+import com.google.android.material.materialswitch.MaterialSwitch;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import static org.robolectric.Shadows.shadowOf;
+
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class MainActivityTest {
+    private Context ctx;
+
+    @Before
+    public void setUp() {
+        ctx = ApplicationProvider.getApplicationContext();
+        ctx.getSharedPreferences("ringshift_state", Context.MODE_PRIVATE).edit().clear().commit();
+    }
+
+    private static Track track(String id, String title) {
+        return new Track(id, "content://media/external/audio/media/" + id, title + ".mp3", title,
+                "audio/mpeg", 2_000_000, 65_000, 1);
+    }
+
+    @Test
+    public void emptyStateShowsHintAndDisabledRotation() {
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                assertEquals(View.VISIBLE, a.findViewById(R.id.emptyText).getVisibility());
+                assertFalse(((MaterialSwitch) a.findViewById(R.id.switchEnabled)).isChecked());
+                assertEquals("Мелодии (0)", ((TextView) a.findViewById(R.id.tracksTitle)).getText().toString());
+                assertFalse(a.findViewById(R.id.btnNext).isEnabled());
+                assertEquals(View.GONE, a.findViewById(R.id.errorCard).getVisibility());
+            });
+        }
+    }
+
+    @Test
+    public void savedStateIsShownAfterRestart() {
+        AppState s = new AppState();
+        s.tracks.add(track("1", "Первая"));
+        s.tracks.add(track("2", "Вторая"));
+        s.enabled = true;
+        s.mode = Mode.RANDOM;
+        s.currentId = "1";
+        s.nextId = "2";
+        s.rotations = 3;
+        s.lastChangeAt = 1_700_000_000_000L;
+        s.lastError = "Тестовая ошибка";
+        new StateRepository(new SharedPrefsStore(ctx)).save(s);
+
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                RecyclerView list = a.findViewById(R.id.trackList);
+                list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                list.layout(0, 0, 1080, list.getMeasuredHeight());
+                assertEquals(2, list.getAdapter().getItemCount());
+                assertEquals(View.GONE, a.findViewById(R.id.emptyText).getVisibility());
+                assertTrue(((MaterialSwitch) a.findViewById(R.id.switchEnabled)).isChecked());
+                assertTrue(a.findViewById(R.id.btnNext).isEnabled());
+                assertEquals("Сейчас играет: Первая", ((TextView) a.findViewById(R.id.currentText)).getText().toString());
+                assertEquals("Следующая: Вторая", ((TextView) a.findViewById(R.id.nextText)).getText().toString());
+                assertTrue(((TextView) a.findViewById(R.id.statusText)).getText().toString().contains("случайно"));
+                assertEquals(View.VISIBLE, a.findViewById(R.id.errorCard).getVisibility());
+                assertEquals("Тестовая ошибка", ((TextView) a.findViewById(R.id.errorText)).getText().toString());
+                assertNotNull(list.findViewHolderForAdapterPosition(0));
+                TextView meta = list.findViewHolderForAdapterPosition(0).itemView.findViewById(R.id.trackMeta);
+                assertEquals("MP3 · 1:05 · 1.9 МБ", meta.getText().toString());
+            });
+        }
+    }
+
+    @Test
+    public void enablingWithoutTracksExplainsWhatToDo() throws Exception {
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> a.<MaterialSwitch>findViewById(R.id.switchEnabled).performClick());
+            android.app.AlertDialog dialog = null;
+            long end = System.currentTimeMillis() + 5000;
+            while (System.currentTimeMillis() < end) {
+                shadowOf(Looper.getMainLooper()).idle();
+                androidx.appcompat.app.AlertDialog d =
+                        (androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+                if (d != null && d.isShowing()) {
+                    TextView msg = d.findViewById(android.R.id.message);
+                    assertEquals("Сначала добавьте хотя бы одну мелодию.", msg.getText().toString());
+                    sc.onActivity(a -> assertFalse(a.<MaterialSwitch>findViewById(R.id.switchEnabled).isChecked()));
+                    return;
+                }
+                Thread.sleep(50);
+            }
+            throw new AssertionError("Диалог с подсказкой не появился");
+        }
+    }
+}

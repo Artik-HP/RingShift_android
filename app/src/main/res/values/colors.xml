@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#3949AB</color>
+    <color name="brand_on_primary">#FFFFFF</color>
+    <color name="brand_primary_container">#DDE1FF</color>
+    <color name="brand_on_primary_container">#001159</color>
+    <color name="brand_secondary">#00897B</color>
+    <color name="icon_background">#3949AB</color>
+</resources>
