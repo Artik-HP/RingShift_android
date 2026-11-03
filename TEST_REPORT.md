@@ -8,13 +8,13 @@
 |---|---|
 | Компиляция (`assembleDebug`, `assembleRelease` с R8) | ✅ успешно |
 | Автотесты (`testDebugUnitTest`) | ✅ **75 из 75** пройдено, 0 пропущено |
-| Lint (`lintDebug`) | ✅ 0 ошибок, 4 предупреждения (новее доступные версии AndroidX/Material — версии зафиксированы намеренно) |
-| APK `dist/RingShift-debug.apk` | ✅ создан, 11 694 178 байт (≈11,2 МБ), подпись APK v2 проверена `apksigner` |
+| Lint (`lintDebug`) | ✅ 0 ошибок, 6 предупреждений — все `GradleDependency` («доступна более новая версия» AndroidX, Material, androidx.test); версии зафиксированы намеренно |
+| APK `dist/RingShift-debug.apk` | ✅ создан, 11 694 178 байт (≈11,2 МБ), подпись APK v2 проверена `apksigner`; сертификат — общий отладочный ключ `app/debug.keystore` (SHA-256 `6764392fb49d7d4c2b5777cce069e6c2931b0c306b769f812873cf250442c1af`), совпадает с отпечатком ключа в keystore |
 | Установка на смартфон через ADB | ❌ **не выполнялась**: в среде нет телефона и эмулятора (нет `/dev/kvm`, `adb devices` пуст) |
 | Проверка на реальном Samsung | ❌ **не выполнялась** |
 
-SHA-256 APK: `ba18eaa8e3e9f00123d363d6a3394849546a3a6756a54fe11484cf811c35c7fe`
-(при пересборке хэш меняется; данные манифеста: `app.ringshift`, versionCode 1, minSdk 29, targetSdk 35, разрешения: `READ_PHONE_STATE`, `WRITE_SETTINGS`).
+SHA-256 APK: `f4a0093a28b0e1e541a01b63682cdbc41515e38ef8f0f5920c0a0ebd49117840`
+(при пересборке на другой машине хэш файла может отличаться, а отпечаток сертификата — нет; данные манифеста: `app.ringshift`, versionCode 1, minSdk 29, targetSdk 35, разрешения: `READ_PHONE_STATE`, `WRITE_SETTINGS`).
 
 Команда: `./gradlew clean testDebugUnitTest lintDebug exportDebugApk` → BUILD SUCCESSFUL.
 

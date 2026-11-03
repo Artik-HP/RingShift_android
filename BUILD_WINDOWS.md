@@ -21,7 +21,7 @@ cd путь\к\With-android
 .\gradlew.bat testDebugUnitTest lintDebug exportDebugApk
 ```
 
-Первый запуск скачает Gradle 8.10.2 и зависимости (нужен интернет, 5–10 минут). Результат: `dist\RingShift-debug.apk`.
+APK подписывается общим отладочным ключом из репозитория (`app/debug.keystore`) — сборка на Windows совпадает по подписи со сборкой из GitHub Actions. Первый запуск скачает Gradle 8.10.2 и зависимости (нужен интернет, 5–10 минут). Результат: `dist\RingShift-debug.apk`.
 Если сервер Maven отвечает `429 Too Many Requests`, просто повторите команду — скачанное кэшируется.
 
 Только APK без тестов: `.\gradlew.bat exportDebugApk`.
@@ -42,5 +42,5 @@ cd путь\к\With-android
 | `SDK location not found` | Задайте `ANDROID_HOME` или `local.properties` (шаг 1.3). |
 | `Unsupported class file major version` / `JAVA_HOME` | Нужен JDK 17+; проверьте `java -version` и `JAVA_HOME`. |
 | `License for package ... not accepted` | `sdkmanager.bat --licenses` и согласиться со всеми. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | Установлена версия с другой подписью: `adb uninstall app.ringshift`. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | На телефоне стоит сборка, подписанная другим ключом (например, сделанная до появления общего ключа `app/debug.keystore`): один раз выполните `adb uninstall app.ringshift`. Сборки из этого репозитория подписаны одним ключом и дальше ставятся поверх друг друга. |
 | Антивирус блокирует Gradle | Добавьте папки проекта и `%USERPROFILE%\.gradle` в исключения. |

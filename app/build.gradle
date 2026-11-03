@@ -14,7 +14,20 @@ android {
         versionName '1.0.0'
     }
 
+    signingConfigs {
+        // Общий ОТЛАДОЧНЫЙ ключ из репозитория (app/debug.keystore): локальные сборки, Windows и CI подписываются
+        // одинаково, поэтому APK ставятся друг поверх друга. Ключ и пароли публичны — для публикации не годится.
+        debug {
+            storeFile file('debug.keystore')
+            storeType 'jks'
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
     buildTypes {
+        // release намеренно НЕ подписывается отладочным ключом: для него нужен собственный закрытый ключ.
         release {
             minifyEnabled true
             shrinkResources true

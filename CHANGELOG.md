@@ -26,4 +26,5 @@
 - AGP 8.7.3, Gradle Wrapper 8.10.2, Java 17, compileSdk/targetSdk 35, minSdk 29.
 - 75 автоматических тестов (JUnit + Robolectric), lint без ошибок.
 - Задача `exportDebugApk` → `dist/RingShift-debug.apk`.
+- Общий отладочный ключ `app/debug.keystore` (исключение в `.gitignore`): локальные, Windows- и CI-сборки подписываются одинаково и ставятся друг поверх друга. Release этим ключом не подписывается.
 - GitHub Actions: проверка wrapper, тесты, lint, сборка и публикация APK как артефакта.

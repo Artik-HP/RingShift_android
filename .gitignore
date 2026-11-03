@@ -7,3 +7,5 @@ captures/
 .cxx/
 *.keystore
 *.jks
+# Исключение: общий отладочный ключ (публичный, см. app/build.gradle)
+!app/debug.keystore
