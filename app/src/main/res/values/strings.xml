@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RingShift</string>
+    <string name="app_tagline">Новая мелодия после каждого звонка</string>
+
+    <string name="rotation_title">Ротация мелодий</string>
+    <string name="status_off">Выключена. Системный рингтон не изменяется.</string>
+    <string name="status_on">Включена · %1$d мел. · %2$s</string>
+    <string name="mode_sequential_label">по порядку</string>
+    <string name="mode_random_label">случайно</string>
+    <string name="current_none">Сейчас: —</string>
+    <string name="current_fmt">Сейчас играет: %1$s</string>
+    <string name="next_none">Следующая: —</string>
+    <string name="next_fmt">Следующая: %1$s</string>
+    <string name="last_change_none">Смен не было</string>
+    <string name="last_change_fmt">Последняя смена: %1$s · всего смен: %2$d</string>
+    <string name="btn_next">Переключить сейчас</string>
+
+    <string name="warn_no_phone">Ротация включена, но без доступа к состоянию телефона она не заметит звонки.</string>
+    <string name="warn_no_write">Ротация включена, но без разрешения на изменение настроек рингтон не сменится.</string>
+
+    <string name="settings_title">Настройки</string>
+    <string name="mode_sequential">По порядку</string>
+    <string name="mode_random">Случайно</string>
+    <string name="opt_unanswered">Менять мелодию и после пропущенных и отклонённых вызовов</string>
+    <string name="opt_sim2">Samsung: дублировать мелодию во вторую SIM (экспериментально)</string>
+
+    <string name="perm_title">Разрешения</string>
+    <string name="perm_intro">Приложению нужны два разрешения. Больше ничего не требуется: ни интернета, ни доступа к контактам, журналу звонков и файлам.</string>
+    <string name="perm_phone_ok">✓ Состояние телефона: разрешено</string>
+    <string name="perm_phone_need">Состояние телефона — Android сообщает приложению только «звонит / разговор / завершён». Номера и содержимое звонков не читаются.</string>
+    <string name="perm_phone_btn">Разрешить</string>
+    <string name="perm_phone_btn_settings">Открыть настройки приложения</string>
+    <string name="perm_write_ok">✓ Изменение системных настроек: разрешено</string>
+    <string name="perm_write_need">Изменение системных настроек — это единственный способ для обычного приложения сменить рингтон. Откроется системный экран: включите переключатель для RingShift.</string>
+    <string name="perm_write_btn">Открыть настройки</string>
+
+    <string name="tracks_title">Мелодии (%1$d)</string>
+    <string name="btn_add">Добавить</string>
+    <string name="tracks_empty">Список пуст. Нажмите «Добавить» и выберите один или несколько файлов MP3, M4A, WAV или OGG. Приложение сделает их копии в папке Ringtones/RingShift.</string>
+
+    <string name="badge_current">Сейчас</string>
+    <string name="badge_next">Далее</string>
+    <string name="btn_preview">Прослушать</string>
+    <string name="btn_stop">Стоп</string>
+    <string name="btn_set_now">Поставить</string>
+    <string name="btn_delete">Удалить</string>
+
+    <string name="delete_title">Удалить мелодию?</string>
+    <string name="delete_message">«%1$s» будет убрана из списка, а её копия удалена из папки рингтонов. Исходный файл не затрагивается.</string>
+    <string name="delete_confirm">Удалить</string>
+    <string name="cancel">Отмена</string>
+    <string name="ok">Понятно</string>
+    <string name="dismiss">Скрыть</string>
+
+    <string name="import_progress">Копирую файлы…</string>
+    <string name="import_done">Добавлено мелодий: %1$d</string>
+    <string name="import_errors_title">Не всё удалось добавить</string>
+    <string name="import_error_line">• %1$s — %2$s</string>
+    <string name="import_duplicate">уже есть в списке</string>
+    <string name="file_left_behind">Запись убрана из списка, но файл остался в папке Ringtones/RingShift (Android не разрешил его удалить). Удалите его вручную в «Моих файлах».</string>
+
+    <string name="need_write_title">Нужно разрешение</string>
+    <string name="need_write_message">Чтобы менять рингтон, Android требует разрешение «Изменение системных настроек». Откройте настройки и включите переключатель для RingShift, затем вернитесь в приложение.</string>
+    <string name="track_meta">%1$s · %2$s · %3$s</string>
+    <string name="track_meta_nofmt">%1$s · %2$s</string>
+    <string name="phone_rationale_title">Зачем нужен доступ к телефону</string>
+    <string name="phone_rationale_message">Android присылает приложению сигнал «звонок завершён» только при наличии разрешения «Телефон». Номера, контакты и журнал звонков RingShift не читает.</string>
+    <string name="phone_denied_hint">Доступ запрещён. Откройте настройки приложения → Разрешения → Телефон и разрешите.</string>
+
+    <string name="error_title">Последняя ошибка</string>
+
+    <string name="info_button">Как это работает и ограничения</string>
+    <string name="info_title">Как это работает</string>
+    <string name="info_text">• Когда звонок заканчивается, RingShift ставит следующую мелодию — она прозвучит при следующем звонке.\n\n• Исходящие звонки очередь не двигают. Если во время разговора поступил второй входящий, мелодия меняется один раз — когда все звонки завершены.\n\n• Пропущенный и отклонённый вызов Android различает только по журналу звонков, к которому RingShift доступа не просит, поэтому для обоих действует один переключатель.\n\n• Если у контакта задан личный рингтон, Android играет его, а не общий. Такие рингтоны RingShift не трогает.\n\n• Две SIM: Android хранит общий рингтон; Samsung может хранить отдельный для второй SIM. Опция «дублировать во вторую SIM» использует недокументированный ключ Samsung и может не сработать.\n\n• Работает без root, без интернета и без постоянного уведомления.\n\n• Samsung: если телефон «усыпляет» приложения, звонки не будут замечены. Откройте Настройки → Батарея → Ограничения в фоне и уберите RingShift из «спящих» и «глубоко спящих» приложений. Не останавливайте приложение принудительно.\n\n• Перед удалением приложения выключите ротацию — тогда прежний рингтон вернётся.\n\n• Если вы вручную выберете другой рингтон в настройках телефона, при следующей смене RingShift заменит его.</string>
+    <string name="info_battery">Настройки батареи</string>
+</resources>
