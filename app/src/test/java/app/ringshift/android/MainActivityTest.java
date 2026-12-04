@@ -118,4 +118,31 @@ public class MainActivityTest {
             throw new AssertionError("Диалог с подсказкой не появился");
         }
     }
+
+    @Test
+    public void developerCreditIsPinnedToBottomEvenWithLongList() {
+        AppState s = new AppState();
+        for (int i = 0; i < 40; i++) s.tracks.add(track(String.valueOf(i), "Мелодия " + i));
+        new StateRepository(new SharedPrefsStore(ctx)).save(s);
+
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                View root = a.findViewById(R.id.root);
+                int w = 1080, h = 2400;
+                root.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                        View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+                root.layout(0, 0, w, h);
+
+                TextView credit = a.findViewById(R.id.developerCredit);
+                assertEquals("разработчик Artik_HP", credit.getText().toString());
+                assertEquals(View.VISIBLE, credit.getVisibility());
+                assertTrue("Подпись должна быть мелкой", credit.getTextSize() < 14 * a.getResources().getDisplayMetrics().scaledDensity);
+                assertTrue(credit.getHeight() > 0);
+                assertEquals(h - root.getPaddingBottom(), credit.getBottom());
+
+                View scroll = (View) a.findViewById(R.id.trackList).getParent().getParent();
+                assertEquals(scroll.getBottom(), credit.getTop());
+            });
+        }
+    }
 }
