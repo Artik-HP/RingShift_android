@@ -5,7 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import android.Manifest;
+import android.app.Application;
 import android.content.Context;
+import android.telephony.SubscriptionManager;
 import android.os.Looper;
 import android.view.View;
 import android.widget.TextView;
@@ -29,6 +32,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder;
 
 import static org.robolectric.Shadows.shadowOf;
 
@@ -142,6 +146,69 @@ public class MainActivityTest {
 
                 View scroll = (View) a.findViewById(R.id.trackList).getParent().getParent();
                 assertEquals(scroll.getBottom(), credit.getTop());
+            });
+        }
+    }
+
+    private void givenLines(boolean withSlot2) {
+        shadowOf((Application) ctx).grantPermissions(Manifest.permission.READ_PHONE_STATE);
+        SubscriptionManager sm = ctx.getSystemService(SubscriptionManager.class);
+        java.util.List<android.telephony.SubscriptionInfo> list = new java.util.ArrayList<>();
+        list.add(SubscriptionInfoBuilder.newBuilder().setId(1).setSimSlotIndex(0)
+                .setDisplayName("МТС").setIsEmbedded(false).buildSubscriptionInfo());
+        if (withSlot2) {
+            list.add(SubscriptionInfoBuilder.newBuilder().setId(2).setSimSlotIndex(1)
+                    .setDisplayName("Билайн").setIsEmbedded(true).buildSubscriptionInfo());
+        }
+        shadowOf(sm).setActiveSubscriptionInfoList(list);
+    }
+
+    private void givenEnabledState(String sim2Error) {
+        AppState s = new AppState();
+        s.tracks.add(track("1", "Первая"));
+        s.enabled = true;
+        s.currentId = "1";
+        s.sim2CheckedAt = 1_700_000_000_000L;
+        s.sim2Error = sim2Error;
+        new StateRepository(new SharedPrefsStore(ctx)).save(s);
+    }
+
+    @Test
+    public void simStatusShowsSim1AndEsimBothChanging() {
+        givenLines(true);
+        givenEnabledState(null);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                assertTrue(((android.widget.CheckBox) a.findViewById(R.id.checkAllSims)).isChecked());
+                TextView t = a.findViewById(R.id.simStatusText);
+                assertEquals(View.VISIBLE, t.getVisibility());
+                assertEquals("SIM «МТС», слот 1: ✓ меняется\neSIM «Билайн», слот 2: ✓ меняется", t.getText().toString());
+            });
+        }
+    }
+
+    @Test
+    public void simStatusReportsSlot2FailureAndEmptySlot() {
+        givenLines(false);
+        givenEnabledState("телефон не сохранил мелодию для этого слота");
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                String text = ((TextView) a.findViewById(R.id.simStatusText)).getText().toString();
+                assertTrue(text, text.startsWith("SIM «МТС», слот 1: ✓ меняется\nСлот 2 сейчас пуст"));
+                assertTrue(text, text.endsWith("Слот 2 (SIM 2 / eSIM): телефон не сохранил мелодию для этого слота"));
+            });
+        }
+    }
+
+    @Test
+    public void simStatusHiddenWhenOptionOff() {
+        AppState s = new AppState();
+        s.applyAllSims = false;
+        new StateRepository(new SharedPrefsStore(ctx)).save(s);
+        try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
+            sc.onActivity(a -> {
+                assertFalse(((android.widget.CheckBox) a.findViewById(R.id.checkAllSims)).isChecked());
+                assertEquals(View.GONE, a.findViewById(R.id.simStatusText).getVisibility());
             });
         }
     }

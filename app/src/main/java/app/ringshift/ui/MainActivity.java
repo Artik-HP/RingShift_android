@@ -42,6 +42,7 @@ import app.ringshift.core.RingShiftController;
 import app.ringshift.core.Track;
 import app.ringshift.system.Deps;
 import app.ringshift.system.MediaImporter;
+import app.ringshift.system.SimLines;
 
 public final class MainActivity extends AppCompatActivity implements TrackAdapter.Listener {
     private static final String PREFS_UI = "ringshift_ui";
@@ -56,11 +57,11 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
 
     private MaterialSwitch switchEnabled;
     private TextView statusText, currentText, nextText, lastChangeText, warningText;
-    private TextView errorText, permPhoneText, permWriteText, tracksTitle, emptyText;
+    private TextView errorText, permPhoneText, permWriteText, tracksTitle, emptyText, simStatusText;
     private View errorCard, permCard, progress, permIntro;
     private MaterialButton btnNext, btnPermPhone, btnPermWrite, btnAdd;
     private MaterialButtonToggleGroup modeGroup;
-    private CheckBox checkUnanswered, checkSim2;
+    private CheckBox checkUnanswered, checkAllSims;
 
     /** Подавляет обработчики, пока интерфейс обновляется программно. */
     private boolean binding;
@@ -105,7 +106,8 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         btnAdd = findViewById(R.id.btnAdd);
         modeGroup = findViewById(R.id.modeGroup);
         checkUnanswered = findViewById(R.id.checkUnanswered);
-        checkSim2 = findViewById(R.id.checkSim2);
+        checkAllSims = findViewById(R.id.checkAllSims);
+        simStatusText = findViewById(R.id.simStatusText);
 
         RecyclerView list = findViewById(R.id.trackList);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -141,10 +143,10 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
                 io.execute(() -> controller.setRotateOnUnanswered(checked));
             }
         });
-        checkSim2.setOnCheckedChangeListener((b, checked) -> {
+        checkAllSims.setOnCheckedChangeListener((b, checked) -> {
             if (!binding) {
                 io.execute(() -> {
-                    OpResult r = controller.setApplySim2(checked);
+                    OpResult r = controller.setApplyAllSims(checked);
                     main.post(() -> {
                         if (!r.ok) {
                             showMessage(r.message);
@@ -190,7 +192,13 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
             switchEnabled.setChecked(s.enabled);
             modeGroup.check(s.mode == Mode.RANDOM ? R.id.btnModeRandom : R.id.btnModeSequential);
             checkUnanswered.setChecked(s.rotateOnUnanswered);
-            checkSim2.setChecked(s.applySim2);
+            checkAllSims.setChecked(s.applyAllSims);
+            if (s.applyAllSims) {
+                simStatusText.setText(simStatus(s, SimLines.active(this)));
+                simStatusText.setVisibility(View.VISIBLE);
+            } else {
+                simStatusText.setVisibility(View.GONE);
+            }
 
             if (s.enabled) {
                 statusText.setText(getString(R.string.status_on, s.tracks.size(),
@@ -252,6 +260,45 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         } finally {
             binding = false;
         }
+    }
+
+    /** Текст под опцией «все SIM»: какие линии активны и сменилась ли мелодия в слоте 2. */
+    String simStatus(AppState s, List<SimLines.Line> lines) {
+        StringBuilder b = new StringBuilder();
+        boolean slot2Present = false;
+        for (SimLines.Line l : lines) {
+            String label = getString(R.string.sim_line_fmt,
+                    getString(l.esim ? R.string.sim_kind_esim : R.string.sim_kind_sim),
+                    l.name.isEmpty() ? "" : " «" + l.name + "»", l.slot + 1);
+            String mark = null;
+            if (l.slot >= 2) {
+                mark = getString(R.string.sim_slot_unsupported);
+            } else if (s.enabled) {
+                if (l.slot == 0) {
+                    mark = getString(R.string.sim_ok);
+                } else if (s.sim2CheckedAt == 0) {
+                    mark = getString(R.string.sim_pending);
+                } else {
+                    mark = getString(s.sim2Error == null ? R.string.sim_ok : R.string.sim_fail);
+                }
+            }
+            if (l.slot == 1) {
+                slot2Present = true;
+            }
+            if (b.length() > 0) {
+                b.append('\n');
+            }
+            b.append(mark == null ? label : getString(R.string.sim_line_status_fmt, label, mark));
+        }
+        if (lines.isEmpty()) {
+            b.append(getString(R.string.sim_lines_unknown));
+        } else if (!slot2Present) {
+            b.append('\n').append(getString(R.string.sim_slot2_empty));
+        }
+        if (s.enabled && s.sim2CheckedAt != 0 && s.sim2Error != null) {
+            b.append('\n').append(getString(R.string.sim_slot2_error, s.sim2Error));
+        }
+        return b.toString();
     }
 
     private void setBusy(boolean busy) {

@@ -274,10 +274,18 @@
                         android:text="@string/opt_unanswered" />
 
                     <CheckBox
-                        android:id="@+id/checkSim2"
+                        android:id="@+id/checkAllSims"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/opt_sim2" />
+                        android:text="@string/opt_all_sims" />
+
+                    <TextView
+                        android:id="@+id/simStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="32dp"
+                        android:textAppearance="?attr/textAppearanceBodySmall"
+                        android:textColor="?attr/colorOnSurfaceVariant" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

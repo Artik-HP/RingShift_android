@@ -10,8 +10,11 @@ public final class AppState {
     public Mode mode = Mode.SEQUENTIAL;
     /** Менять мелодию и после пропущенных/отклонённых вызовов. */
     public boolean rotateOnUnanswered = true;
-    /** Samsung: дублировать мелодию во вторую SIM (экспериментально). */
-    public boolean applySim2;
+    /**
+     * Менять мелодию на всех SIM: кроме общего рингтона (слот 1) писать её и в слот 2 Samsung
+     * (физическая SIM 2 или eSIM). По умолчанию включено.
+     */
+    public boolean applyAllSims = true;
 
     public String currentId;
     public String nextId;
@@ -22,6 +25,10 @@ public final class AppState {
     public String originalUri;
     public boolean original2Saved;
     public String original2Uri;
+
+    /** Результат последней записи мелодии в слот 2: 0 — ещё не писали; ошибка null — успешно. */
+    public long sim2CheckedAt;
+    public String sim2Error;
 
     public long lastChangeAt;
     public int rotations;

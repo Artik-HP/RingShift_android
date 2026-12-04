@@ -12,7 +12,11 @@ import app.ringshift.core.RingtoneApplier;
 
 /** Установка системного рингтона через RingtoneManager (нужно WRITE_SETTINGS, root не нужен). */
 public final class AndroidRingtoneApplier implements RingtoneApplier {
-    /** Samsung One UI хранит рингтон второй SIM в отдельном ключе Settings.System. Не часть публичного API Android. */
+    /**
+     * Samsung One UI хранит рингтон слота 2 (физическая SIM 2 или eSIM) в отдельном ключе Settings.System.
+     * Слот 1 — это общий рингтон Android ({@code ringtone}). Ключ не входит в публичный API Android,
+     * поэтому каждая запись проверяется чтением.
+     */
     static final String SAMSUNG_SIM2_KEY = "ringtone_2";
 
     private final Context context;
@@ -58,12 +62,21 @@ public final class AndroidRingtoneApplier implements RingtoneApplier {
 
     @Override
     public void setSim2(String uri) throws ApplyException {
+        if (!canWriteSettings()) {
+            throw new ApplyException("нет разрешения на изменение системных настроек", true, null);
+        }
+        boolean written;
         try {
-            Settings.System.putString(context.getContentResolver(), SAMSUNG_SIM2_KEY, uri);
-        } catch (SecurityException e) {
-            throw new ApplyException("нет разрешения на изменение системных настроек", true, e);
+            written = Settings.System.putString(context.getContentResolver(), SAMSUNG_SIM2_KEY, uri);
+        } catch (SecurityException | IllegalArgumentException e) {
+            // так чистый Android отвечает приложениям на запись непубличного ключа
+            throw new ApplyException("система запретила менять мелодию этого слота (" + e.getMessage() + ")", false, e);
         } catch (RuntimeException e) {
             throw new ApplyException(String.valueOf(e.getMessage()), false, e);
+        }
+        String stored = getSim2();
+        if (!written || !(uri == null ? stored == null : stored != null && stored.startsWith(uri))) {
+            throw new ApplyException("телефон не сохранил мелодию для этого слота", false, null);
         }
     }
 
