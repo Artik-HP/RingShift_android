@@ -108,6 +108,39 @@ public class PhoneStateReceiverTest {
     }
 
     @Test
+    public void callOnSim2OrEsimChangesRingtoneInBothSlots() throws Exception {
+        assertTrue(controller.enable().ok);
+        assertTrue(slot1().contains("media/a"));
+        assertTrue(slot2().contains("media/a"));
+        // звонок на линию в слоте 2 (физическая SIM 2 или eSIM): так его помечает Samsung
+        for (String st : new String[]{"RINGING", "OFFHOOK", "IDLE"}) {
+            Intent i = new Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED);
+            i.putExtra(TelephonyManager.EXTRA_STATE, st);
+            i.putExtra("subscription", 2);
+            i.putExtra("slot", 1);
+            ctx.sendBroadcast(i);
+            shadowOf(Looper.getMainLooper()).idle();
+        }
+        awaitRotations(2);
+        assertTrue(slot1(), slot1().contains("media/b"));
+        assertTrue(slot2(), slot2().contains("media/b"));
+        AppState s = controller.snapshot();
+        assertTrue(s.sim2CheckedAt > 0);
+        assertEquals(null, s.sim2Error);
+        assertTrue(controller.disable().ok);
+        assertEquals("исходная мелодия слота 2 (её не было) возвращена", null, Settings.System.getString(ctx.getContentResolver(), "ringtone_2"));
+    }
+
+    private String slot1() {
+        Uri u = android.media.RingtoneManager.getActualDefaultRingtoneUri(ctx, android.media.RingtoneManager.TYPE_RINGTONE);
+        return String.valueOf(u);
+    }
+
+    private String slot2() {
+        return String.valueOf(Settings.System.getString(ctx.getContentResolver(), "ringtone_2"));
+    }
+
+    @Test
     public void missedCallRotatesAndOutgoingCallDoesNot() throws Exception {
         assertTrue(controller.enable().ok);
         send("OFFHOOK"); // исходящий

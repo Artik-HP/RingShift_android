@@ -373,46 +373,107 @@ public class RingShiftControllerTest {
         assertNotNull(s.find(s.nextId));
     }
 
-    // ----------------------------------------------------------------- вторая SIM (Samsung)
+    // ----------------------------------------------------------------- все SIM: слот 2 (SIM 2 / eSIM, Samsung)
 
     @Test
-    public void sim2IsUntouchedByDefault() {
+    public void allSimsAreOnByDefaultAndSlot2FollowsRotation() {
         addTracks("a", "b");
+        assertTrue(c.snapshot().applyAllSims);
         c.enable();
+        assertEquals("content://media/a", applier.current);
+        assertEquals("content://media/a", applier.sim2);
         c.advance();
-        assertEquals(0, applier.sim2Calls);
+        assertEquals("content://media/b", applier.current);
+        assertEquals("content://media/b", applier.sim2);
+        AppState s = c.snapshot();
+        assertTrue(s.sim2CheckedAt > 0);
+        assertNull(s.sim2Error);
+        assertNull(s.lastError);
     }
 
     @Test
-    public void sim2FollowsRotationAndIsRestored() {
+    public void slot2IsRestoredOnDisableAndStatusCleared() {
         addTracks("a", "b");
-        c.setApplySim2(true);
         c.enable();
-        assertEquals("content://media/a", applier.sim2);
         c.advance();
-        assertEquals("content://media/b", applier.sim2);
         c.disable();
         assertEquals("content://settings/system/sim2_original", applier.sim2);
+        assertEquals("content://settings/system/ringtone_original", applier.current);
+        AppState s = c.snapshot();
+        assertEquals(0, s.sim2CheckedAt);
+        assertNull(s.sim2Error);
+        assertFalse(s.original2Saved);
     }
 
     @Test
-    public void sim2FailureDoesNotBreakMainRingtone() {
+    public void slot2FailureDoesNotBreakSlot1AndIsReported() {
         addTracks("a", "b");
         applier.failSim2 = true;
-        c.setApplySim2(true);
         assertTrue(c.enable().ok);
         assertTrue(c.advance().ok);
-        assertEquals("b", c.snapshot().currentId);
+        AppState s = c.snapshot();
+        assertEquals("b", s.currentId);
+        assertEquals("content://media/b", applier.current);
+        assertTrue("опция не выключается сама", s.applyAllSims);
+        assertEquals("sim2 недоступна", s.sim2Error);
+        assertTrue(s.sim2CheckedAt > 0);
+        assertEquals("SIM 2 / eSIM: sim2 недоступна", s.lastError);
     }
 
     @Test
-    public void togglingSim2WhileEnabledAppliesAndRestores() {
+    public void slot2RecoversAfterTransientFailure() {
+        addTracks("a", "b", "c");
+        applier.failSim2 = true;
+        c.enable();
+        assertNotNull(c.snapshot().sim2Error);
+        applier.failSim2 = false;
+        c.advance();
+        AppState s = c.snapshot();
+        assertNull(s.sim2Error);
+        assertNull(s.lastError);
+        assertEquals(applier.current, applier.sim2);
+    }
+
+    @Test
+    public void slot2IsUntouchedWhenUserTurnsOptionOff() {
+        addTracks("a", "b");
+        c.setApplyAllSims(false);
+        c.enable();
+        c.advance();
+        c.disable();
+        assertEquals(0, applier.sim2Calls);
+        assertEquals("content://settings/system/sim2_original", applier.sim2);
+    }
+
+    @Test
+    public void togglingAllSimsWhileEnabledRestoresAndReapplies() {
         addTracks("a", "b");
         c.enable();
-        c.setApplySim2(true);
         assertEquals("content://media/a", applier.sim2);
-        c.setApplySim2(false);
+        assertTrue(c.setApplyAllSims(false).ok);
         assertEquals("content://settings/system/sim2_original", applier.sim2);
+        assertEquals(0, c.snapshot().sim2CheckedAt);
+        assertEquals("content://media/a", applier.current);
+        assertTrue(c.setApplyAllSims(true).ok);
+        assertEquals("content://media/a", applier.sim2);
+        assertNull(c.snapshot().sim2Error);
+    }
+
+    @Test
+    public void turningAllSimsOnReportsFailureButKeepsOption() {
+        addTracks("a", "b");
+        c.setApplyAllSims(false);
+        c.enable();
+        applier.failSim2 = true;
+        OpResult r = c.setApplyAllSims(true);
+        assertFalse(r.ok);
+        assertEquals("SIM 2 / eSIM: sim2 недоступна", r.message);
+        AppState s = c.snapshot();
+        assertTrue(s.applyAllSims);
+        assertEquals("sim2 недоступна", s.sim2Error);
+        applier.failSim2 = false;
+        c.disable();
+        assertEquals("исходная мелодия слота 2 возвращается", "content://settings/system/sim2_original", applier.sim2);
     }
 
     // ----------------------------------------------------------------- устойчивость

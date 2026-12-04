@@ -15,6 +15,7 @@ public final class RingShiftController {
 
     public static final String MSG_NO_TRACKS = "Сначала добавьте хотя бы одну мелодию.";
     public static final String MSG_NO_WRITE = "Нужно разрешение «Изменение системных настроек» — без него Android не даёт менять рингтон.";
+    static final String MSG_SIM2_PREFIX = "SIM 2 / eSIM: ";
     public static final String MSG_NOT_ENABLED = "Ротация выключена.";
 
     private final StateRepository repo;
@@ -51,7 +52,7 @@ public final class RingShiftController {
                 s.originalSaved = true;
                 savedHere = true;
             }
-            if (s.applySim2 && !s.original2Saved) {
+            if (s.applyAllSims && !s.original2Saved) {
                 s.original2Uri = safeSim2Read();
                 s.original2Saved = true;
             }
@@ -109,11 +110,13 @@ public final class RingShiftController {
             try {
                 applier.setSim2(s.original2Uri);
             } catch (RingtoneApplier.ApplyException ignored) {
-                // вторая SIM — экспериментальная функция, её сбой не мешает выключению
+                // сбой слота 2 не мешает выключению: основной рингтон уже возвращён
             }
             s.original2Saved = false;
             s.original2Uri = null;
         }
+        s.sim2CheckedAt = 0;
+        s.sim2Error = null;
         s.enabled = false;
         s.currentId = null;
         s.nextId = null;
@@ -231,15 +234,13 @@ public final class RingShiftController {
             s.currentId = t.id;
             s.lastChangeAt = clock.now();
             s.rotations++;
-            if (s.applySim2) {
-                try {
-                    if (!s.original2Saved) {
-                        s.original2Uri = safeSim2Read();
-                        s.original2Saved = true;
-                    }
-                    applier.setSim2(t.uri);
-                } catch (RingtoneApplier.ApplyException e) {
-                    setError(s, "Вторая SIM: " + e.getMessage());
+            if (s.applyAllSims) {
+                if (!s.original2Saved) {
+                    s.original2Uri = safeSim2Read();
+                    s.original2Saved = true;
+                }
+                if (!writeSim2(s, t.uri)) {
+                    setError(s, MSG_SIM2_PREFIX + s.sim2Error);
                 }
             }
             return OpResult.ok("Установлена мелодия «" + t.title + "».");
@@ -352,38 +353,37 @@ public final class RingShiftController {
         }
     }
 
-    public OpResult setApplySim2(boolean value) {
+    public OpResult setApplyAllSims(boolean value) {
         synchronized (LOCK) {
             AppState s = repo.load();
-            if (s.applySim2 == value) {
+            if (s.applyAllSims == value) {
                 return OpResult.ok("");
             }
-            s.applySim2 = value;
+            s.applyAllSims = value;
             OpResult result = OpResult.ok("");
             if (s.enabled) {
                 if (value) {
                     Track cur = s.find(s.currentId);
-                    try {
-                        if (!s.original2Saved) {
-                            s.original2Uri = safeSim2Read();
-                            s.original2Saved = true;
+                    if (!s.original2Saved) {
+                        s.original2Uri = safeSim2Read();
+                        s.original2Saved = true;
+                    }
+                    if (cur != null && !writeSim2(s, cur.uri)) {
+                        // опцию оставляем включённой: статус слота 2 виден на экране, следующая смена попробует снова
+                        result = OpResult.fail(MSG_SIM2_PREFIX + s.sim2Error);
+                    }
+                } else {
+                    if (s.original2Saved) {
+                        try {
+                            applier.setSim2(s.original2Uri);
+                        } catch (RingtoneApplier.ApplyException ignored) {
+                            // не критично: пользователь сам отказался от слота 2
                         }
-                        if (cur != null) {
-                            applier.setSim2(cur.uri);
-                        }
-                    } catch (RingtoneApplier.ApplyException e) {
-                        s.applySim2 = false;
                         s.original2Saved = false;
-                        result = OpResult.fail("Не удалось задать мелодию второй SIM: " + e.getMessage());
+                        s.original2Uri = null;
                     }
-                } else if (s.original2Saved) {
-                    try {
-                        applier.setSim2(s.original2Uri);
-                    } catch (RingtoneApplier.ApplyException ignored) {
-                        // не критично
-                    }
-                    s.original2Saved = false;
-                    s.original2Uri = null;
+                    s.sim2CheckedAt = 0;
+                    s.sim2Error = null;
                 }
             }
             repo.save(s);
@@ -406,6 +406,19 @@ public final class RingShiftController {
     }
 
     // ---------------------------------------------------------------- вспомогательное
+
+    /** Пишет мелодию в слот 2 (SIM 2 / eSIM) и запоминает результат. Сбой не трогает основной рингтон. */
+    private boolean writeSim2(AppState s, String uri) {
+        s.sim2CheckedAt = clock.now();
+        try {
+            applier.setSim2(uri);
+            s.sim2Error = null;
+            return true;
+        } catch (RingtoneApplier.ApplyException e) {
+            s.sim2Error = e.getMessage();
+            return false;
+        }
+    }
 
     private String safeSim2Read() {
         try {

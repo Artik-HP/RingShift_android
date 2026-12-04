@@ -18,7 +18,9 @@ public class StateRepositoryTest {
         assertFalse(s.enabled);
         assertTrue(s.tracks.isEmpty());
         assertTrue(s.rotateOnUnanswered);
-        assertFalse(s.applySim2);
+        assertTrue("все SIM включены по умолчанию", s.applyAllSims);
+        assertEquals(0, s.sim2CheckedAt);
+        assertNull(s.sim2Error);
         assertEquals(Mode.SEQUENTIAL, s.mode);
     }
 
@@ -31,7 +33,9 @@ public class StateRepositoryTest {
         s.enabled = true;
         s.mode = Mode.RANDOM;
         s.rotateOnUnanswered = false;
-        s.applySim2 = true;
+        s.applyAllSims = false;
+        s.sim2CheckedAt = 55;
+        s.sim2Error = "запрещено";
         s.currentId = "1";
         s.bag.add("1");
         s.originalSaved = true;
@@ -50,7 +54,9 @@ public class StateRepositoryTest {
         assertTrue(r.enabled);
         assertEquals(Mode.RANDOM, r.mode);
         assertFalse(r.rotateOnUnanswered);
-        assertTrue(r.applySim2);
+        assertFalse(r.applyAllSims);
+        assertEquals(55, r.sim2CheckedAt);
+        assertEquals("запрещено", r.sim2Error);
         assertEquals("1", r.currentId);
         assertNull(r.nextId);
         assertEquals(1, r.bag.size());
@@ -79,5 +85,14 @@ public class StateRepositoryTest {
         assertEquals(1, s.tracks.size());
         assertEquals("ok", s.tracks.get(0).id);
         assertTrue(s.enabled);
+    }
+
+    @Test
+    public void oldSim2FlagFromVersion1DoesNotDisableAllSims() {
+        MemoryStore store = new MemoryStore();
+        store.edit().putString("state_v1", "{\"tracks\":[],\"sim2\":false,\"enabled\":true}").commit();
+        AppState s = new StateRepository(store).load();
+        assertTrue(s.enabled);
+        assertTrue(s.applyAllSims);
     }
 }

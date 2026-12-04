@@ -38,7 +38,8 @@ public final class StateRepository {
             s.enabled = o.optBoolean("enabled", false);
             s.mode = Mode.fromName(o.optString("mode", null));
             s.rotateOnUnanswered = o.optBoolean("unanswered", true);
-            s.applySim2 = o.optBoolean("sim2", false);
+            // ключ "sim2" из 1.0.0 (по умолчанию false) намеренно не читаем: в 1.1.0 все SIM включены по умолчанию
+            s.applyAllSims = o.optBoolean("allSims", true);
             s.currentId = optNullable(o, "current");
             s.nextId = optNullable(o, "next");
             JSONArray bag = o.optJSONArray("bag");
@@ -51,6 +52,8 @@ public final class StateRepository {
             s.originalUri = optNullable(o, "origUri");
             s.original2Saved = o.optBoolean("orig2Saved", false);
             s.original2Uri = optNullable(o, "orig2Uri");
+            s.sim2CheckedAt = o.optLong("sim2At", 0);
+            s.sim2Error = optNullable(o, "sim2Err");
             s.lastChangeAt = o.optLong("lastChange", 0);
             s.rotations = o.optInt("rotations", 0);
             s.lastError = optNullable(o, "err");
@@ -72,7 +75,7 @@ public final class StateRepository {
             o.put("enabled", s.enabled);
             o.put("mode", s.mode.name());
             o.put("unanswered", s.rotateOnUnanswered);
-            o.put("sim2", s.applySim2);
+            o.put("allSims", s.applyAllSims);
             o.put("current", s.currentId == null ? JSONObject.NULL : s.currentId);
             o.put("next", s.nextId == null ? JSONObject.NULL : s.nextId);
             o.put("bag", new JSONArray(s.bag));
@@ -80,6 +83,8 @@ public final class StateRepository {
             o.put("origUri", s.originalUri == null ? JSONObject.NULL : s.originalUri);
             o.put("orig2Saved", s.original2Saved);
             o.put("orig2Uri", s.original2Uri == null ? JSONObject.NULL : s.original2Uri);
+            o.put("sim2At", s.sim2CheckedAt);
+            o.put("sim2Err", s.sim2Error == null ? JSONObject.NULL : s.sim2Error);
             o.put("lastChange", s.lastChangeAt);
             o.put("rotations", s.rotations);
             o.put("err", s.lastError == null ? JSONObject.NULL : s.lastError);
