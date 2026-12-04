@@ -6,5 +6,15 @@
         <item name="colorPrimaryContainer">@color/brand_primary_container</item>
         <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
         <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorSurface">#FCF9FF</item>
+        <item name="colorOnSurface">#201B2B</item>
+        <item name="colorOnSurfaceVariant">#514961</item>
+        <item name="colorOutline">#7F758E</item>
+        <item name="colorOutlineVariant">#D9D0E5</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

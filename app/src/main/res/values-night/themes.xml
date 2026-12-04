@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.RingShift" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">#B9C3FF</item>
-        <item name="colorOnPrimary">#08218A</item>
-        <item name="colorPrimaryContainer">#2B3990</item>
-        <item name="colorOnPrimaryContainer">#DDE1FF</item>
-        <item name="colorSecondary">#4DB6AC</item>
+        <item name="colorPrimary">#CFBDFF</item>
+        <item name="colorOnPrimary">#2C1B5D</item>
+        <item name="colorPrimaryContainer">#34245A</item>
+        <item name="colorOnPrimaryContainer">#F0E7FF</item>
+        <item name="colorSecondary">#A9D4CB</item>
+        <item name="colorSurface">#191622</item>
+        <item name="colorOnSurface">#EDE7F7</item>
+        <item name="colorOnSurfaceVariant">#CFC3DE</item>
+        <item name="colorOutline">#958AA6</item>
+        <item name="colorOutlineVariant">#4B425B</item>
+        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>

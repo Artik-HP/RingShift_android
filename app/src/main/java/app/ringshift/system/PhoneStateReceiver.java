@@ -3,6 +3,7 @@ package app.ringshift.system;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 import java.util.concurrent.ExecutorService;
@@ -28,7 +29,7 @@ public final class PhoneStateReceiver extends BroadcastReceiver {
         if (state == null) {
             return;
         }
-        final String source = intent.getIntExtra("subscription", -1) + ":" + intent.getIntExtra("slot", -1);
+        final String source = sourceOf(intent);
         final Context app = context.getApplicationContext();
         final long now = System.currentTimeMillis();
         final PendingResult pending = goAsync();
@@ -42,6 +43,17 @@ public final class PhoneStateReceiver extends BroadcastReceiver {
                 pending.finish();
             }
         });
+    }
+
+    private static String sourceOf(Intent intent) {
+        int slot = intent.getIntExtra(SubscriptionManager.EXTRA_SLOT_INDEX,
+                intent.getIntExtra("slot", intent.getIntExtra("phone", -1)));
+        if (slot >= 0) {
+            return "slot:" + slot;
+        }
+        int subscription = intent.getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
+                intent.getIntExtra("subscription", -1));
+        return "subscription:" + subscription;
     }
 
     static void handle(Context app, String state, String source, long now) {

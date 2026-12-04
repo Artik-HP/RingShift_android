@@ -20,8 +20,12 @@ public interface RingtoneApplier {
     /** Установить системный рингтон (null — «без звука»). */
     void setDefault(String uri) throws ApplyException;
 
-    /** Рингтон слота 2 — физической SIM 2 или eSIM (Samsung, ключ Settings.System "ringtone_2"), null если не задан. */
-    String getSim2();
+    default boolean supportsSim2() {
+        return true;
+    }
+
+    /** Рингтон второго слота Samsung, null если задана тишина. */
+    String getSim2() throws ApplyException;
 
     /** Записать рингтон слота 2. Бросает исключение, если система запретила запись или не сохранила значение. */
     void setSim2(String uri) throws ApplyException;

@@ -15,6 +15,7 @@ public final class AppState {
      * (физическая SIM 2 или eSIM). По умолчанию включено.
      */
     public boolean applyAllSims = true;
+    public long pausedUntil;
 
     public String currentId;
     public String nextId;
@@ -29,6 +30,7 @@ public final class AppState {
     /** Результат последней записи мелодии в слот 2: 0 — ещё не писали; ошибка null — успешно. */
     public long sim2CheckedAt;
     public String sim2Error;
+    public boolean sim2UsesSystemSetter;
 
     public long lastChangeAt;
     public int rotations;

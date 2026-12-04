@@ -10,9 +10,12 @@ import android.content.Context;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.MatrixCursor;
+import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Looper;
 import android.provider.Settings;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -28,7 +31,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.annotation.Implementation;
+import org.robolectric.annotation.Implements;
 import org.robolectric.shadows.ShadowContentResolver;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +43,31 @@ import java.util.List;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class PhoneStateReceiverTest {
+    @Implements(RingtoneManager.class)
+    public static final class SamsungRingtones {
+        @Implementation
+        protected static void setActualDefaultRingtoneUri(Context context, int type, Uri uri) {
+            Settings.System.putString(context.getContentResolver(), setting(type),
+                    uri == null ? null : uri.toString());
+        }
+
+        @Implementation
+        protected static Uri getActualDefaultRingtoneUri(Context context, int type) {
+            String uri = Settings.System.getString(context.getContentResolver(), setting(type));
+            return uri == null ? null : Uri.parse(uri);
+        }
+
+        private static String setting(int type) {
+            if (type == RingtoneManager.TYPE_RINGTONE) {
+                return Settings.System.RINGTONE;
+            }
+            if (type == 128) {
+                return "ringtone_2";
+            }
+            throw new IllegalArgumentException("Unexpected ringtone type: " + type);
+        }
+    }
+
     /** Заглушка MediaStore: любой запрос находит одну строку. */
     public static final class FakeMedia extends ContentProvider {
         @Override public boolean onCreate() { return true; }
@@ -96,7 +127,8 @@ public class PhoneStateReceiverTest {
 
     @Test
     public void answeredCallThroughManifestReceiverRotatesOnce() throws Exception {
-        assertTrue(controller.enable().ok);
+        OpResult enabled = controller.enable();
+        assertTrue(enabled.message, enabled.ok);
         assertEquals(1, controller.snapshot().rotations);
         send("RINGING");
         send("RINGING"); // дубль от Samsung
@@ -108,16 +140,22 @@ public class PhoneStateReceiverTest {
     }
 
     @Test
+    @Config(shadows = SamsungRingtones.class)
     public void callOnSim2OrEsimChangesRingtoneInBothSlots() throws Exception {
-        assertTrue(controller.enable().ok);
+        ReflectionHelpers.setStaticField(Build.class, "MANUFACTURER", "samsung");
+        OpResult enabled = controller.enable();
+        assertTrue(enabled.message, enabled.ok);
         assertTrue(slot1().contains("media/a"));
         assertTrue(slot2().contains("media/a"));
         // звонок на линию в слоте 2 (физическая SIM 2 или eSIM): так его помечает Samsung
         for (String st : new String[]{"RINGING", "OFFHOOK", "IDLE"}) {
             Intent i = new Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED);
             i.putExtra(TelephonyManager.EXTRA_STATE, st);
-            i.putExtra("subscription", 2);
-            i.putExtra("slot", 1);
+            if ("RINGING".equals(st)) {
+                i.putExtra("slot", 1);
+            } else {
+                i.putExtra(SubscriptionManager.EXTRA_SLOT_INDEX, 1);
+            }
             ctx.sendBroadcast(i);
             shadowOf(Looper.getMainLooper()).idle();
         }

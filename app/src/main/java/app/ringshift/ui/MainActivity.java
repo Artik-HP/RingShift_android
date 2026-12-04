@@ -21,6 +21,10 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -40,6 +44,7 @@ import app.ringshift.core.Mode;
 import app.ringshift.core.OpResult;
 import app.ringshift.core.RingShiftController;
 import app.ringshift.core.Track;
+import app.ringshift.system.AndroidRingtoneApplier;
 import app.ringshift.system.Deps;
 import app.ringshift.system.MediaImporter;
 import app.ringshift.system.SimLines;
@@ -50,6 +55,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
 
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable refreshAfterPause = this::refresh;
 
     private RingShiftController controller;
     private MediaImporter importer;
@@ -59,7 +65,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     private TextView statusText, currentText, nextText, lastChangeText, warningText;
     private TextView errorText, permPhoneText, permWriteText, tracksTitle, emptyText, simStatusText;
     private View errorCard, permCard, progress, permIntro;
-    private MaterialButton btnNext, btnPermPhone, btnPermWrite, btnAdd;
+    private MaterialButton btnNext, btnPause, btnPermPhone, btnPermWrite, btnAdd;
     private MaterialButtonToggleGroup modeGroup;
     private CheckBox checkUnanswered, checkAllSims;
 
@@ -81,7 +87,15 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         setContentView(R.layout.activity_main);
+        View root = findViewById(R.id.root);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+            return insets;
+        });
         controller = Deps.controller(this);
         importer = new MediaImporter(this);
 
@@ -101,6 +115,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         emptyText = findViewById(R.id.emptyText);
         progress = findViewById(R.id.progress);
         btnNext = findViewById(R.id.btnNext);
+        btnPause = findViewById(R.id.btnPause);
         btnPermPhone = findViewById(R.id.btnPermPhone);
         btnPermWrite = findViewById(R.id.btnPermWrite);
         btnAdd = findViewById(R.id.btnAdd);
@@ -120,6 +135,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
             }
         });
         btnNext.setOnClickListener(v -> runOp(controller::advance));
+        btnPause.setOnClickListener(v -> runOp(controller::togglePause));
         btnAdd.setOnClickListener(v -> pickAudio.launch(new String[]{"audio/*", "application/ogg"}));
         btnPermPhone.setOnClickListener(v -> onPhonePermissionClick());
         btnPermWrite.setOnClickListener(v -> openWriteSettings());
@@ -162,17 +178,23 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     protected void onResume() {
         super.onResume();
         refresh();
+        io.execute(() -> {
+            controller.syncSecondSlotAfterUpgrade();
+            main.post(this::refresh);
+        });
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        main.removeCallbacks(refreshAfterPause);
         stopPreview();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        main.removeCallbacks(refreshAfterPause);
         io.shutdown();
     }
 
@@ -184,23 +206,41 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     }
 
     private void refresh() {
+        if (isDestroyed() || isFinishing()) {
+            return;
+        }
         AppState s = controller.snapshot();
+        long pauseRemaining = s.pausedUntil - System.currentTimeMillis();
+        boolean paused = s.enabled && pauseRemaining > 0;
+        main.removeCallbacks(refreshAfterPause);
+        if (paused) {
+            main.postDelayed(refreshAfterPause, pauseRemaining);
+        }
         boolean phone = hasPhonePermission();
         boolean write = Settings.System.canWrite(this);
+        boolean supportsSecondSlot = AndroidRingtoneApplier.isSamsung();
         binding = true;
         try {
             switchEnabled.setChecked(s.enabled);
             modeGroup.check(s.mode == Mode.RANDOM ? R.id.btnModeRandom : R.id.btnModeSequential);
             checkUnanswered.setChecked(s.rotateOnUnanswered);
-            checkAllSims.setChecked(s.applyAllSims);
-            if (s.applyAllSims) {
-                simStatusText.setText(simStatus(s, SimLines.active(this)));
+            checkAllSims.setChecked(supportsSecondSlot && s.applyAllSims);
+            checkAllSims.setEnabled(supportsSecondSlot);
+            if (!supportsSecondSlot) {
+                simStatusText.setText(R.string.sim_system_default);
+                simStatusText.setVisibility(View.VISIBLE);
+            } else if (s.applyAllSims) {
+                simStatusText.setText(phone ? simStatus(s, SimLines.active(this))
+                        : getString(R.string.sim_needs_phone));
                 simStatusText.setVisibility(View.VISIBLE);
             } else {
                 simStatusText.setVisibility(View.GONE);
             }
 
-            if (s.enabled) {
+            if (paused) {
+                String until = DateFormat.getTimeFormat(this).format(new Date(s.pausedUntil));
+                statusText.setText(getString(R.string.status_paused, until));
+            } else if (s.enabled) {
                 statusText.setText(getString(R.string.status_on, s.tracks.size(),
                         getString(s.mode == Mode.RANDOM ? R.string.mode_random_label : R.string.mode_sequential_label)));
             } else {
@@ -218,6 +258,10 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
                 lastChangeText.setText(R.string.last_change_none);
             }
             btnNext.setEnabled(s.enabled);
+            btnPause.setEnabled(s.enabled);
+            btnPause.setVisibility(s.enabled ? View.VISIBLE : View.GONE);
+            btnPause.setText(paused ? R.string.btn_resume : R.string.btn_pause);
+            btnPause.setIconResource(paused ? R.drawable.ic_play : R.drawable.ic_pause);
 
             if (s.enabled && !phone) {
                 warningText.setText(R.string.warn_no_phone);
@@ -237,6 +281,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
             }
 
             // разрешения
+            permCard.setVisibility(phone && write ? View.GONE : View.VISIBLE);
             permIntro.setVisibility(phone && write ? View.GONE : View.VISIBLE);
             if (phone) {
                 permPhoneText.setText(R.string.perm_phone_ok);
@@ -273,7 +318,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
             String mark = null;
             if (l.slot >= 2) {
                 mark = getString(R.string.sim_slot_unsupported);
-            } else if (s.enabled) {
+            } else if (s.enabled && s.currentId != null) {
                 if (l.slot == 0) {
                     mark = getString(R.string.sim_ok);
                 } else if (s.sim2CheckedAt == 0) {
@@ -305,6 +350,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         progress.setVisibility(busy ? View.VISIBLE : View.GONE);
         btnAdd.setEnabled(!busy);
         btnNext.setEnabled(!busy && controller.snapshot().enabled);
+        btnPause.setEnabled(!busy && controller.snapshot().enabled);
         switchEnabled.setEnabled(!busy);
     }
 

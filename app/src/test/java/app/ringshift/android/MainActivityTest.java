@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 import android.Manifest;
 import android.app.Application;
 import android.content.Context;
+import android.os.Build;
 import android.telephony.SubscriptionManager;
 import android.os.Looper;
 import android.view.View;
@@ -33,6 +34,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowSubscriptionManager.SubscriptionInfoBuilder;
+import org.robolectric.util.ReflectionHelpers;
 
 import static org.robolectric.Shadows.shadowOf;
 
@@ -43,6 +45,7 @@ public class MainActivityTest {
 
     @Before
     public void setUp() {
+        ReflectionHelpers.setStaticField(Build.class, "MANUFACTURER", "samsung");
         ctx = ApplicationProvider.getApplicationContext();
         ctx.getSharedPreferences("ringshift_state", Context.MODE_PRIVATE).edit().clear().commit();
     }
@@ -182,7 +185,7 @@ public class MainActivityTest {
                 assertTrue(((android.widget.CheckBox) a.findViewById(R.id.checkAllSims)).isChecked());
                 TextView t = a.findViewById(R.id.simStatusText);
                 assertEquals(View.VISIBLE, t.getVisibility());
-                assertEquals("SIM «МТС», слот 1: ✓ меняется\neSIM «Билайн», слот 2: ✓ меняется", t.getText().toString());
+                assertEquals("SIM «МТС», слот 1: ✓ мелодия установлена\neSIM «Билайн», слот 2: ✓ мелодия установлена", t.getText().toString());
             });
         }
     }
@@ -194,7 +197,7 @@ public class MainActivityTest {
         try (ActivityScenario<MainActivity> sc = ActivityScenario.launch(MainActivity.class)) {
             sc.onActivity(a -> {
                 String text = ((TextView) a.findViewById(R.id.simStatusText)).getText().toString();
-                assertTrue(text, text.startsWith("SIM «МТС», слот 1: ✓ меняется\nСлот 2 сейчас пуст"));
+                assertTrue(text, text.startsWith("SIM «МТС», слот 1: ✓ мелодия установлена\nСлот 2 сейчас пуст"));
                 assertTrue(text, text.endsWith("Слот 2 (SIM 2 / eSIM): телефон не сохранил мелодию для этого слота"));
             });
         }

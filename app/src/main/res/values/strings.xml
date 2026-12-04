@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">RingShift</string>
-    <string name="app_tagline">Новая мелодия после каждого звонка</string>
 
     <string name="rotation_title">Ротация мелодий</string>
     <string name="status_off">Выключена. Системный рингтон не изменяется.</string>
@@ -15,6 +14,10 @@
     <string name="last_change_none">Смен не было</string>
     <string name="last_change_fmt">Последняя смена: %1$s · всего смен: %2$d</string>
     <string name="btn_next">Переключить сейчас</string>
+    <string name="status_paused">Автосмена на паузе до %1$s</string>
+    <string name="btn_pause">Пауза на час</string>
+    <string name="btn_resume">Возобновить автосмену</string>
+    <string name="sim_title">Линии звонков</string>
 
     <string name="warn_no_phone">Ротация включена, но без доступа к состоянию телефона она не заметит звонки.</string>
     <string name="warn_no_write">Ротация включена, но без разрешения на изменение настроек рингтон не сменится.</string>
@@ -23,17 +26,19 @@
     <string name="mode_sequential">По порядку</string>
     <string name="mode_random">Случайно</string>
     <string name="opt_unanswered">Менять мелодию и после пропущенных и отклонённых вызовов</string>
-    <string name="opt_all_sims">Менять мелодию на всех SIM: SIM 1, SIM 2 и eSIM (Samsung)</string>
+    <string name="opt_all_sims">Менять мелодию на всех SIM</string>
     <string name="sim_kind_sim">SIM</string>
     <string name="sim_kind_esim">eSIM</string>
     <string name="sim_line_fmt">%1$s%2$s, слот %3$d</string>
     <string name="sim_line_status_fmt">%1$s: %2$s</string>
-    <string name="sim_ok">✓ меняется</string>
-    <string name="sim_fail">✗ не удалось</string>
-    <string name="sim_pending">поменяется при следующей смене</string>
+    <string name="sim_ok">✓ мелодия установлена</string>
+    <string name="sim_fail">✗ ошибка установки</string>
+    <string name="sim_pending">ожидает следующей смены</string>
     <string name="sim_slot_unsupported">слот не поддерживается</string>
-    <string name="sim_slot2_empty">Слот 2 сейчас пуст: мелодия задана заранее и заиграет, когда вы включите SIM 2 или eSIM.</string>
-    <string name="sim_lines_unknown">Список SIM не виден без разрешения «Телефон». Мелодия всё равно пишется в оба слота.</string>
+    <string name="sim_slot2_empty">Слот 2 сейчас пуст.</string>
+    <string name="sim_lines_unknown">Активные линии пока не найдены.</string>
+    <string name="sim_needs_phone">Разрешите доступ к состоянию телефона, чтобы увидеть активные SIM и eSIM.</string>
+    <string name="sim_system_default">На этом устройстве RingShift меняет общий рингтон Android.</string>
     <string name="sim_slot2_error">Слот 2 (SIM 2 / eSIM): %1$s</string>
 
     <string name="perm_title">Разрешения</string>
@@ -48,7 +53,7 @@
 
     <string name="tracks_title">Мелодии (%1$d)</string>
     <string name="btn_add">Добавить</string>
-    <string name="tracks_empty">Список пуст. Нажмите «Добавить» и выберите один или несколько файлов MP3, M4A, WAV или OGG. Приложение сделает их копии в папке Ringtones/RingShift.</string>
+    <string name="tracks_empty">Добавьте аудиофайлы, которые будут звучать по очереди. Поддерживаются MP3, M4A, WAV и OGG.</string>
 
     <string name="badge_current">Сейчас</string>
     <string name="badge_next">Далее</string>
@@ -83,7 +88,7 @@
 
     <string name="info_button">Как это работает и ограничения</string>
     <string name="info_title">Как это работает</string>
-    <string name="info_text">• Когда звонок заканчивается, RingShift ставит следующую мелодию — она прозвучит при следующем звонке.\n\n• Исходящие звонки очередь не двигают. Если во время разговора поступил второй входящий, мелодия меняется один раз — когда все звонки завершены.\n\n• Пропущенный и отклонённый вызов Android различает только по журналу звонков, к которому RingShift доступа не просит, поэтому для обоих действует один переключатель.\n\n• Если у контакта задан личный рингтон, Android играет его, а не общий. Такие рингтоны RingShift не трогает.\n\n• SIM 1, SIM 2 и eSIM: Samsung хранит мелодию по слоту, а не по типу карты. Слот 1 — общий рингтон Android, слот 2 — отдельный ключ Samsung. eSIM занимает один из этих слотов, поэтому RingShift меняет мелодию в обоих и покрывает любую пару «SIM + SIM», «SIM + eSIM» или «eSIM + eSIM». Ключ слота 2 недокументирован: если прошивка его не примет, под опцией появится «✗ не удалось». На телефонах других марок меняется только общий рингтон.\n\n• Работает без root, без интернета и без постоянного уведомления.\n\n• Samsung: если телефон «усыпляет» приложения, звонки не будут замечены. Откройте Настройки → Батарея → Ограничения в фоне и уберите RingShift из «спящих» и «глубоко спящих» приложений. Не останавливайте приложение принудительно.\n\n• Перед удалением приложения выключите ротацию — тогда прежний рингтон вернётся.\n\n• Если вы вручную выберете другой рингтон в настройках телефона, при следующей смене RingShift заменит его.</string>
+    <string name="info_text">• После входящего вызова RingShift ставит мелодию для следующего звонка. Исходящие вызовы очередь не двигают. Если звонков несколько одновременно, мелодия меняется после завершения всех вызовов.\n\n• Настройка пропущенных и отклонённых вызовов общая. Для контактов с персональным рингтоном Android продолжит использовать его.\n\n• На Samsung One UI RingShift меняет мелодию для обоих слотов. eSIM использует мелодию своего слота. Статус смены виден в карточке «Линии звонков». На других устройствах приложение меняет общий рингтон Android.\n\n• «Пауза на час» сохраняет текущую мелодию и приостанавливает автоматическую смену. Ручная смена доступна. Автосмена возобновится по истечении часа или по нажатию кнопки.\n\n• Чтобы Samsung доставлял события звонков, откройте Настройки → Батарея → Ограничения в фоне и уберите RingShift из списка спящих приложений.\n\n• Перед удалением выключите ротацию, чтобы вернуть прежние мелодии.</string>
     <string name="info_battery">Настройки батареи</string>
     <string name="developer_credit">разработчик Artik_HP</string>
 </resources>

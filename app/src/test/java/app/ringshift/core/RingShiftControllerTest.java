@@ -50,6 +50,59 @@ public class RingShiftControllerTest {
         return applier.current;
     }
 
+    @Test
+    public void pauseKeepsTheQueueAndExpiresWithoutOpeningTheApp() {
+        addTracks("a", "b", "c");
+        assertTrue(c.enable().ok);
+        assertTrue(c.togglePause().ok);
+        AppState paused = c.snapshot();
+        assertTrue(paused.pausedUntil > clock);
+        assertTrue(c.onIncomingCallEnded(true).ok);
+        assertEquals("a", c.snapshot().currentId);
+        assertEquals(paused.nextId, c.snapshot().nextId);
+        assertTrue(c.advance().ok);
+        assertEquals("b", c.snapshot().currentId);
+        clock = paused.pausedUntil;
+        assertTrue(c.onIncomingCallEnded(true).ok);
+        assertEquals("c", c.snapshot().currentId);
+    }
+
+    @Test
+    public void upgradeSyncsTheSecondSlotWithoutAdvancingOrOverwritingItsBackup() {
+        addTracks("a", "b");
+        assertTrue(c.enable().ok);
+        AppState old = c.snapshot();
+        old.sim2UsesSystemSetter = false;
+        repo.save(old);
+        applier.sim2 = "content://media/other";
+        int writes = applier.sim2Calls;
+        c.syncSecondSlotAfterUpgrade();
+        c.syncSecondSlotAfterUpgrade();
+        assertEquals(writes + 1, applier.sim2Calls);
+        assertEquals("content://media/a", applier.sim2);
+        assertEquals(old.rotations, c.snapshot().rotations);
+        assertEquals(old.nextId, c.snapshot().nextId);
+        assertTrue(c.disable().ok);
+        assertEquals(old.original2Uri, applier.sim2);
+    }
+
+    @Test
+    public void failedSecondSlotRestoreCanBeRetried() {
+        addTracks("a");
+        assertTrue(c.enable().ok);
+        applier.failSim2 = true;
+        assertFalse(c.disable().ok);
+        assertTrue(c.snapshot().enabled);
+        assertTrue(c.snapshot().original2Saved);
+        List<Track> removed = new ArrayList<>();
+        assertFalse(c.removeTrack("a", removed).ok);
+        assertTrue(removed.isEmpty());
+        assertNotNull(c.snapshot().find("a"));
+        applier.failSim2 = false;
+        assertTrue(c.disable().ok);
+        assertEquals("content://settings/system/sim2_original", applier.sim2);
+    }
+
     // ----------------------------------------------------------------- включение
 
     @Test

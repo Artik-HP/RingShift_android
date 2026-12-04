@@ -4,7 +4,9 @@ import app.ringshift.data.StateRepository;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Вся бизнес-логика ротации. Не зависит от Android: тестируется на JVM с поддельным {@link RingtoneApplier}.
@@ -52,10 +54,6 @@ public final class RingShiftController {
                 s.originalSaved = true;
                 savedHere = true;
             }
-            if (s.applyAllSims && !s.original2Saved) {
-                s.original2Uri = safeSim2Read();
-                s.original2Saved = true;
-            }
             s.bag.clear();
             s.currentId = null;
             s.enabled = true;
@@ -69,8 +67,6 @@ public final class RingShiftController {
                     s.originalSaved = false;
                     s.originalUri = null;
                 }
-                s.original2Saved = false;
-                s.original2Uri = null;
                 repo.save(s);
                 return r;
             }
@@ -91,6 +87,13 @@ public final class RingShiftController {
     }
 
     private OpResult disableInternal(AppState s) {
+        if (s.original2Saved) {
+            OpResult restored = restoreSim2(s);
+            if (!restored.ok) {
+                setError(s, restored.message);
+                return restored;
+            }
+        }
         if (s.originalSaved) {
             if (!applier.canWriteSettings()) {
                 setError(s, MSG_NO_WRITE);
@@ -106,18 +109,10 @@ public final class RingShiftController {
             s.originalSaved = false;
             s.originalUri = null;
         }
-        if (s.original2Saved) {
-            try {
-                applier.setSim2(s.original2Uri);
-            } catch (RingtoneApplier.ApplyException ignored) {
-                // сбой слота 2 не мешает выключению: основной рингтон уже возвращён
-            }
-            s.original2Saved = false;
-            s.original2Uri = null;
-        }
         s.sim2CheckedAt = 0;
         s.sim2Error = null;
         s.enabled = false;
+        s.pausedUntil = 0;
         s.currentId = null;
         s.nextId = null;
         s.bag.clear();
@@ -134,9 +129,9 @@ public final class RingShiftController {
                 return OpResult.fail(MSG_NOT_ENABLED);
             }
             if (s.tracks.isEmpty()) {
-                disableInternal(s);
+                OpResult restored = disableInternal(s);
                 repo.save(s);
-                return OpResult.fail(MSG_NO_TRACKS);
+                return restored.ok ? OpResult.fail(MSG_NO_TRACKS) : restored;
             }
             s.lastError = null;
             String candidate = s.nextId;
@@ -162,8 +157,11 @@ public final class RingShiftController {
             if (!answered && !s.rotateOnUnanswered) {
                 return OpResult.ok("Вызов без ответа — смена мелодии отключена в настройках.");
             }
+            if (s.pausedUntil > clock.now()) {
+                return OpResult.ok("Автоматическая смена мелодии на паузе.");
+            }
+            return advance();
         }
-        return advance();
     }
 
     /** Сделать выбранную мелодию текущей прямо сейчас. */
@@ -234,11 +232,7 @@ public final class RingShiftController {
             s.currentId = t.id;
             s.lastChangeAt = clock.now();
             s.rotations++;
-            if (s.applyAllSims) {
-                if (!s.original2Saved) {
-                    s.original2Uri = safeSim2Read();
-                    s.original2Saved = true;
-                }
+            if (s.applyAllSims && applier.supportsSim2()) {
                 if (!writeSim2(s, t.uri)) {
                     setError(s, MSG_SIM2_PREFIX + s.sim2Error);
                 }
@@ -246,8 +240,10 @@ public final class RingShiftController {
             return OpResult.ok("Установлена мелодия «" + t.title + "».");
         }
         if (s.tracks.isEmpty()) {
-            disableInternal(s);
-            return OpResult.fail("Все файлы мелодий недоступны. Ротация выключена, прежний рингтон возвращён.");
+            OpResult restored = disableInternal(s);
+            return restored.ok
+                    ? OpResult.fail("Все файлы мелодий недоступны. Ротация выключена, прежний рингтон возвращён.")
+                    : restored;
         }
         return OpResult.fail(lastFailure != null ? lastFailure : "Не удалось установить ни одну мелодию.");
     }
@@ -288,6 +284,15 @@ public final class RingShiftController {
             if (t == null) {
                 return OpResult.fail("Мелодия не найдена.");
             }
+            OpResult result = OpResult.ok("Мелодия удалена.");
+            if (s.enabled && s.tracks.size() == 1) {
+                OpResult restored = disableInternal(s);
+                if (!restored.ok) {
+                    repo.save(s);
+                    return restored;
+                }
+                result = OpResult.ok("Последняя мелодия удалена — ротация выключена, прежний рингтон возвращён.");
+            }
             String successor = s.nextId;
             boolean wasCurrent = trackId.equals(s.currentId);
             s.tracks.remove(t);
@@ -295,14 +300,8 @@ public final class RingShiftController {
             if (out != null) {
                 out.add(t);
             }
-            OpResult result = OpResult.ok("Мелодия удалена.");
             if (s.enabled) {
-                if (s.tracks.isEmpty()) {
-                    result = disableInternal(s);
-                    if (result.ok) {
-                        result = OpResult.ok("Последняя мелодия удалена — ротация выключена, прежний рингтон возвращён.");
-                    }
-                } else if (wasCurrent) {
+                if (wasCurrent) {
                     String candidate = s.find(successor) != null ? successor
                             : RotationEngine.pickNext(s.ids(), null, s.mode, s.bag, rnd);
                     OpResult r = applyTrack(s, candidate);
@@ -329,6 +328,35 @@ public final class RingShiftController {
     }
 
     // ---------------------------------------------------------------- настройки
+
+    /** Обновляет второй слот после перехода с прямой записи ringtone_2 на системный setter. */
+    public void syncSecondSlotAfterUpgrade() {
+        synchronized (LOCK) {
+            AppState s = repo.load();
+            Track current = s.find(s.currentId);
+            if (s.enabled && s.applyAllSims && !s.sim2UsesSystemSetter && current != null
+                    && applier.supportsSim2() && applier.canWriteSettings() && applier.exists(current.uri)) {
+                boolean applied = writeSim2(s, current.uri);
+                if (applied && s.lastError != null && s.lastError.startsWith(MSG_SIM2_PREFIX)) {
+                    s.lastError = null;
+                }
+                repo.save(s);
+            }
+        }
+    }
+
+    public OpResult togglePause() {
+        synchronized (LOCK) {
+            AppState s = repo.load();
+            if (!s.enabled) {
+                return OpResult.fail(MSG_NOT_ENABLED);
+            }
+            long now = clock.now();
+            s.pausedUntil = s.pausedUntil > now ? 0 : now + TimeUnit.HOURS.toMillis(1);
+            repo.save(s);
+            return OpResult.ok("");
+        }
+    }
 
     public void setMode(Mode mode) {
         synchronized (LOCK) {
@@ -364,23 +392,16 @@ public final class RingShiftController {
             if (s.enabled) {
                 if (value) {
                     Track cur = s.find(s.currentId);
-                    if (!s.original2Saved) {
-                        s.original2Uri = safeSim2Read();
-                        s.original2Saved = true;
-                    }
                     if (cur != null && !writeSim2(s, cur.uri)) {
                         // опцию оставляем включённой: статус слота 2 виден на экране, следующая смена попробует снова
                         result = OpResult.fail(MSG_SIM2_PREFIX + s.sim2Error);
                     }
                 } else {
-                    if (s.original2Saved) {
-                        try {
-                            applier.setSim2(s.original2Uri);
-                        } catch (RingtoneApplier.ApplyException ignored) {
-                            // не критично: пользователь сам отказался от слота 2
-                        }
-                        s.original2Saved = false;
-                        s.original2Uri = null;
+                    result = restoreSim2(s);
+                    if (!result.ok) {
+                        s.applyAllSims = true;
+                        repo.save(s);
+                        return result;
                     }
                     s.sim2CheckedAt = 0;
                     s.sim2Error = null;
@@ -411,8 +432,13 @@ public final class RingShiftController {
     private boolean writeSim2(AppState s, String uri) {
         s.sim2CheckedAt = clock.now();
         try {
+            if (!s.original2Saved) {
+                s.original2Uri = applier.getSim2();
+                s.original2Saved = true;
+            }
             applier.setSim2(uri);
             s.sim2Error = null;
+            s.sim2UsesSystemSetter = true;
             return true;
         } catch (RingtoneApplier.ApplyException e) {
             s.sim2Error = e.getMessage();
@@ -420,12 +446,21 @@ public final class RingShiftController {
         }
     }
 
-    private String safeSim2Read() {
-        try {
-            return applier.getSim2();
-        } catch (RuntimeException e) {
-            return null;
+    private OpResult restoreSim2(AppState s) {
+        if (!s.original2Saved) {
+            return OpResult.ok("");
         }
+        try {
+            if (applier.supportsSim2() && !Objects.equals(s.original2Uri, applier.getSim2())) {
+                applier.setSim2(s.original2Uri);
+            }
+        } catch (RingtoneApplier.ApplyException e) {
+            String message = MSG_SIM2_PREFIX + "не удалось вернуть прежнюю мелодию (" + e.getMessage() + ")";
+            return e.permission ? OpResult.needPermission(message) : OpResult.fail(message);
+        }
+        s.original2Saved = false;
+        s.original2Uri = null;
+        return OpResult.ok("");
     }
 
     private void setError(AppState s, String message) {

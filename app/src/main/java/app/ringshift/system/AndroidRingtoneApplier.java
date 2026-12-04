@@ -5,19 +5,21 @@ import android.content.Context;
 import android.database.Cursor;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.Build;
 import android.provider.BaseColumns;
 import android.provider.Settings;
+
+import java.util.Objects;
 
 import app.ringshift.core.RingtoneApplier;
 
 /** Установка системного рингтона через RingtoneManager (нужно WRITE_SETTINGS, root не нужен). */
 public final class AndroidRingtoneApplier implements RingtoneApplier {
     /**
-     * Samsung One UI хранит рингтон слота 2 (физическая SIM 2 или eSIM) в отдельном ключе Settings.System.
-     * Слот 1 — это общий рингтон Android ({@code ringtone}). Ключ не входит в публичный API Android,
-     * поэтому каждая запись проверяется чтением.
+     * Тип второго слота в Samsung One UI. Системный setter обновляет URI и метаданные рингтона
+     * вместе. Прямая запись в ringtone_2 оставляет прежний путь к звуковому файлу.
      */
-    static final String SAMSUNG_SIM2_KEY = "ringtone_2";
+    static final int SAMSUNG_SLOT_2 = 128;
 
     private final Context context;
 
@@ -32,52 +34,80 @@ public final class AndroidRingtoneApplier implements RingtoneApplier {
 
     @Override
     public String getDefault() {
-        Uri u = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE);
-        return u == null ? null : u.toString();
+        return read(RingtoneManager.TYPE_RINGTONE);
     }
 
     @Override
     public void setDefault(String uri) throws ApplyException {
-        try {
-            RingtoneManager.setActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE,
-                    uri == null ? null : Uri.parse(uri));
-        } catch (SecurityException e) {
-            throw new ApplyException("нет разрешения на изменение системных настроек", true, e);
-        } catch (RuntimeException e) {
-            throw new ApplyException(String.valueOf(e.getMessage()), false, e);
-        }
-        if (uri != null && getDefault() == null) {
-            throw new ApplyException("система не приняла эту мелодию (проверьте формат файла)", false, null);
-        }
+        write(RingtoneManager.TYPE_RINGTONE, uri);
     }
 
     @Override
-    public String getSim2() {
+    public String getSim2() throws ApplyException {
+        checkSamsungSlot();
         try {
-            return Settings.System.getString(context.getContentResolver(), SAMSUNG_SIM2_KEY);
+            return read(SAMSUNG_SLOT_2);
         } catch (RuntimeException e) {
-            return null;
+            throw new ApplyException("не удалось прочитать мелодию для второго слота", false, e);
         }
     }
 
     @Override
     public void setSim2(String uri) throws ApplyException {
+        checkSamsungSlot();
+        write(SAMSUNG_SLOT_2, uri);
+    }
+
+    public static boolean isSamsung() {
+        return "samsung".equalsIgnoreCase(Build.MANUFACTURER);
+    }
+
+    @Override
+    public boolean supportsSim2() {
+        return isSamsung();
+    }
+
+    private void checkSamsungSlot() throws ApplyException {
+        if (!supportsSim2()) {
+            throw new ApplyException("прошивка не поддерживает отдельную мелодию второго слота", false, null);
+        }
+    }
+
+    private String read(int type) {
+        Uri uri = RingtoneManager.getActualDefaultRingtoneUri(context, type);
+        return uri == null ? null : uri.toString();
+    }
+
+    private void write(int type, String value) throws ApplyException {
         if (!canWriteSettings()) {
             throw new ApplyException("нет разрешения на изменение системных настроек", true, null);
         }
-        boolean written;
         try {
-            written = Settings.System.putString(context.getContentResolver(), SAMSUNG_SIM2_KEY, uri);
-        } catch (SecurityException | IllegalArgumentException e) {
-            // так чистый Android отвечает приложениям на запись непубличного ключа
-            throw new ApplyException("система запретила менять мелодию этого слота (" + e.getMessage() + ")", false, e);
+            RingtoneManager.setActualDefaultRingtoneUri(context, type, value == null ? null : Uri.parse(value));
+            if (!matches(value, read(type))) {
+                throw new ApplyException("телефон не сохранил выбранную мелодию", false, null);
+            }
+        } catch (SecurityException e) {
+            throw new ApplyException("система запретила менять мелодию", !canWriteSettings(), e);
         } catch (RuntimeException e) {
             throw new ApplyException(String.valueOf(e.getMessage()), false, e);
         }
-        String stored = getSim2();
-        if (!written || !(uri == null ? stored == null : stored != null && stored.startsWith(uri))) {
-            throw new ApplyException("телефон не сохранил мелодию для этого слота", false, null);
+    }
+
+    static boolean matches(String expected, String stored) {
+        if (expected == null || stored == null) {
+            return expected == stored;
         }
+        Uri requested = Uri.parse(expected);
+        Uri actual = Uri.parse(stored);
+        // One UI may prepend the user ID and append the cached title to a MediaStore URI.
+        if ("media".equals(requested.getHost()) && "media".equals(actual.getHost())) {
+            return Objects.equals(requested.getScheme(), actual.getScheme())
+                    && Objects.equals(requested.getPath(), actual.getPath())
+                    && (requested.getUserInfo() == null || actual.getUserInfo() == null
+                    || requested.getUserInfo().equals(actual.getUserInfo()));
+        }
+        return requested.equals(actual);
     }
 
     @Override
