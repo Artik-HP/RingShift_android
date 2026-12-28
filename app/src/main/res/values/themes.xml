@@ -1,20 +1,126 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.RingShift" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/brand_primary</item>
-        <item name="colorOnPrimary">@color/brand_on_primary</item>
-        <item name="colorPrimaryContainer">@color/brand_primary_container</item>
-        <item name="colorOnPrimaryContainer">@color/brand_on_primary_container</item>
-        <item name="colorSecondary">@color/brand_secondary</item>
-        <item name="colorSurface">#FCF9FF</item>
-        <item name="colorOnSurface">#201B2B</item>
-        <item name="colorOnSurfaceVariant">#514961</item>
-        <item name="colorOutline">#7F758E</item>
-        <item name="colorOutlineVariant">#D9D0E5</item>
-        <item name="android:windowBackground">?attr/colorSurface</item>
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/on_primary</item>
+        <item name="colorPrimaryContainer">@color/primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/on_primary_container</item>
+        <item name="colorSecondary">@color/secondary</item>
+        <item name="colorOnSecondary">@color/on_secondary</item>
+        <item name="colorSecondaryContainer">@color/secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/on_secondary_container</item>
+        <item name="colorTertiary">@color/tertiary</item>
+        <item name="colorOnTertiary">@color/on_tertiary</item>
+        <item name="colorTertiaryContainer">@color/tertiary_container</item>
+        <item name="colorOnTertiaryContainer">@color/on_tertiary_container</item>
+        <item name="colorError">@color/error</item>
+        <item name="colorOnError">@color/on_error</item>
+        <item name="colorErrorContainer">@color/error_container</item>
+        <item name="colorOnErrorContainer">@color/on_error_container</item>
+        <item name="android:colorBackground">@color/surface</item>
+        <item name="colorOnBackground">@color/on_surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="colorSurfaceVariant">@color/surface_high</item>
+        <item name="colorOnSurfaceVariant">@color/on_surface_variant</item>
+        <item name="colorSurfaceContainerLowest">@color/card</item>
+        <item name="colorSurfaceContainerLow">@color/surface_low</item>
+        <item name="colorSurfaceContainer">@color/surface_container</item>
+        <item name="colorSurfaceContainerHigh">@color/card</item>
+        <item name="colorSurfaceContainerHighest">@color/surface_highest</item>
+        <item name="colorOutline">@color/outline</item>
+        <item name="colorOutlineVariant">@color/outline_variant</item>
+        <item name="colorSurfaceInverse">@color/inverse_surface</item>
+        <item name="colorOnSurfaceInverse">@color/inverse_on_surface</item>
+        <item name="colorPrimaryInverse">@color/inverse_primary</item>
+        <item name="textAppearanceHeadlineMedium">@style/TextAppearance.RingShift.HeadlineMedium</item>
+        <item name="textAppearanceHeadlineSmall">@style/TextAppearance.RingShift.HeadlineSmall</item>
+        <item name="textAppearanceTitleLarge">@style/TextAppearance.RingShift.TitleLarge</item>
+        <item name="textAppearanceTitleMedium">@style/TextAppearance.RingShift.TitleMedium</item>
+        <item name="textAppearanceBodyLarge">@style/TextAppearance.RingShift.BodyLarge</item>
+        <item name="textAppearanceBodyMedium">@style/TextAppearance.RingShift.BodyMedium</item>
+        <item name="textAppearanceBodySmall">@style/TextAppearance.RingShift.BodySmall</item>
+        <item name="textAppearanceLabelLarge">@style/TextAppearance.RingShift.LabelLarge</item>
+        <item name="android:windowBackground">@color/surface</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_system_bars</item>
+        <item name="android:windowLightNavigationBar">@bool/light_system_bars</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.HeadlineMedium" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="fontFamily">@font/unbounded_semibold</item>
+        <item name="android:fontFamily">@font/unbounded_semibold</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.HeadlineSmall" parent="TextAppearance.Material3.HeadlineSmall">
+        <item name="fontFamily">@font/unbounded_semibold</item>
+        <item name="android:fontFamily">@font/unbounded_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.TitleLarge" parent="TextAppearance.Material3.TitleLarge">
+        <item name="fontFamily">@font/unbounded_semibold</item>
+        <item name="android:fontFamily">@font/unbounded_semibold</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.TitleMedium" parent="TextAppearance.Material3.TitleMedium">
+        <item name="fontFamily">@font/onest_semibold</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.BodyLarge" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/onest_semibold</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.BodyMedium" parent="TextAppearance.Material3.BodyMedium">
+        <item name="fontFamily">@font/onest</item>
+        <item name="android:fontFamily">@font/onest</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.BodySmall" parent="TextAppearance.Material3.BodySmall">
+        <item name="fontFamily">@font/onest</item>
+        <item name="android:fontFamily">@font/onest</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.LabelLarge" parent="TextAppearance.Material3.LabelLarge">
+        <item name="fontFamily">@font/onest_semibold</item>
+        <item name="android:fontFamily">@font/onest_semibold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="TextAppearance.RingShift.NowPlaying" parent="TextAppearance.RingShift.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/hero_on</item>
+    </style>
+
+    <!-- Белая карточка раздела -->
+    <style name="Widget.RingShift.Card" parent="Widget.Material3.CardView.Filled">
+        <item name="cardBackgroundColor">@color/card</item>
+        <item name="cardCornerRadius">24dp</item>
+    </style>
+
+    <!-- Иконка в цветной плашке рядом с заголовком раздела -->
+    <style name="Widget.RingShift.SectionIcon" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:padding">9dp</item>
+        <item name="android:background">@drawable/bg_section_icon</item>
+        <item name="tint">?attr/colorOnPrimaryContainer</item>
     </style>
 </resources>

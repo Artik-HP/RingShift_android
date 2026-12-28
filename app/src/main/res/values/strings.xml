@@ -7,8 +7,8 @@
     <string name="status_on">Включена · %1$d мел. · %2$s</string>
     <string name="mode_sequential_label">по порядку</string>
     <string name="mode_random_label">случайно</string>
-    <string name="current_none">Сейчас: —</string>
-    <string name="current_fmt">Сейчас играет: %1$s</string>
+    <string name="current_none">Сейчас играет\n—</string>
+    <string name="current_fmt">Сейчас играет\n%1$s</string>
     <string name="next_none">Следующая: —</string>
     <string name="next_fmt">Следующая: %1$s</string>
     <string name="last_change_none">Смен не было</string>
