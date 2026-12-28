@@ -10,6 +10,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -62,7 +65,9 @@ final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.Holder> {
         h.meta.setText(fmt.isEmpty()
                 ? ctx.getString(R.string.track_meta_nofmt, Format.duration(t.durationMs), Format.size(t.sizeBytes))
                 : ctx.getString(R.string.track_meta, fmt, Format.duration(t.durationMs), Format.size(t.sizeBytes)));
-        if (t.id.equals(currentId)) {
+        boolean current = t.id.equals(currentId);
+        h.card.setStrokeWidth(current ? Math.round(2 * ctx.getResources().getDisplayMetrics().density) : 0);
+        if (current) {
             h.badge.setText(R.string.badge_current);
             h.badge.setVisibility(View.VISIBLE);
         } else if (t.id.equals(nextId)) {
@@ -71,9 +76,12 @@ final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.Holder> {
         } else {
             h.badge.setVisibility(View.GONE);
         }
-        h.preview.setText(t.id.equals(previewingId) ? R.string.btn_stop : R.string.btn_preview);
+        boolean previewing = t.id.equals(previewingId);
+        h.preview.setIconResource(previewing ? R.drawable.ic_stop : R.drawable.ic_play);
+        h.preview.setContentDescription(ctx.getString(previewing ? R.string.btn_stop : R.string.btn_preview));
         h.preview.setOnClickListener(v -> listener.onPreview(t));
-        h.setNow.setEnabled(enabled && !t.id.equals(currentId));
+        h.setNow.setEnabled(enabled && !current);
+        h.setNow.setVisibility(current ? View.GONE : View.VISIBLE);
         h.setNow.setOnClickListener(v -> listener.onSetNow(t));
         h.delete.setOnClickListener(v -> listener.onDelete(t));
     }
@@ -84,15 +92,17 @@ final class TrackAdapter extends RecyclerView.Adapter<TrackAdapter.Holder> {
     }
 
     static final class Holder extends RecyclerView.ViewHolder {
+        final MaterialCardView card;
         final TextView title;
         final TextView meta;
         final TextView badge;
-        final TextView preview;
+        final MaterialButton preview;
         final View setNow;
         final View delete;
 
         Holder(@NonNull View v) {
             super(v);
+            card = (MaterialCardView) v;
             title = v.findViewById(R.id.trackTitle);
             meta = v.findViewById(R.id.trackMeta);
             badge = v.findViewById(R.id.trackBadge);

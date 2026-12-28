@@ -10,7 +10,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.Spanned;
 import android.text.format.DateFormat;
+import android.text.style.TextAppearanceSpan;
 import android.view.View;
 import android.widget.CheckBox;
 import android.widget.TextView;
@@ -18,7 +21,6 @@ import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -30,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.button.MaterialButtonToggleGroup;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import java.util.ArrayList;
@@ -73,6 +76,9 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     private boolean binding;
     private Ringtone preview;
     private String previewId;
+    private View record;
+    /** Мелодия, показанная при прошлой отрисовке: по её смене пластинка делает оборот. */
+    private String shownCurrentId;
 
     private final ActivityResultLauncher<String[]> pickAudio =
             registerForActivityResult(new ActivityResultContracts.OpenMultipleDocuments(), this::onPicked);
@@ -123,6 +129,8 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         checkUnanswered = findViewById(R.id.checkUnanswered);
         checkAllSims = findViewById(R.id.checkAllSims);
         simStatusText = findViewById(R.id.simStatusText);
+
+        record = findViewById(R.id.record);
 
         RecyclerView list = findViewById(R.id.trackList);
         list.setLayoutManager(new LinearLayoutManager(this));
@@ -248,7 +256,9 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
             }
             Track cur = s.find(s.currentId);
             Track next = s.find(s.nextId);
-            currentText.setText(cur == null ? getString(R.string.current_none) : getString(R.string.current_fmt, cur.title));
+            currentText.setText(emphasizeTitle(cur == null ? getString(R.string.current_none)
+                    : getString(R.string.current_fmt, cur.title)));
+            spinRecordOnChange(s.currentId);
             nextText.setText(next == null ? getString(R.string.next_none) : getString(R.string.next_fmt, next.title));
             if (s.lastChangeAt > 0) {
                 String when = DateFormat.getMediumDateFormat(this).format(new Date(s.lastChangeAt)) + " "
@@ -307,6 +317,23 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         }
     }
 
+    /** Первая строка — мелкая подпись, название мелодии под ней — крупно. */
+    private CharSequence emphasizeTitle(String text) {
+        SpannableString styled = new SpannableString(text);
+        styled.setSpan(new TextAppearanceSpan(this, R.style.TextAppearance_RingShift_NowPlaying),
+                text.indexOf('\n') + 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return styled;
+    }
+
+    private void spinRecordOnChange(String currentId) {
+        if (shownCurrentId != null && currentId != null && !currentId.equals(shownCurrentId)) {
+            record.animate().cancel();
+            record.setRotation(0);
+            record.animate().rotation(360).setDuration(900).start();
+        }
+        shownCurrentId = currentId;
+    }
+
     /** Текст под опцией «все SIM»: какие линии активны и сменилась ли мелодия в слоте 2. */
     String simStatus(AppState s, List<SimLines.Line> lines) {
         StringBuilder b = new StringBuilder();
@@ -358,7 +385,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
         if (message == null || message.isEmpty() || isFinishing()) {
             return;
         }
-        new AlertDialog.Builder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
+        new MaterialAlertDialogBuilder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
     }
 
     // ------------------------------------------------------------------ действия
@@ -429,7 +456,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     }
 
     private void askForWriteSettings() {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.need_write_title)
                 .setMessage(R.string.need_write_message)
                 .setPositiveButton(R.string.perm_write_btn, (d, w) -> openWriteSettings())
@@ -462,7 +489,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
                     Uri.parse("package:" + getPackageName())));
             return;
         }
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.phone_rationale_title)
                 .setMessage(R.string.phone_rationale_message)
                 .setPositiveButton(R.string.perm_phone_btn, (d, w) -> {
@@ -474,7 +501,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
     }
 
     private void showInfo() {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.info_title)
                 .setMessage(R.string.info_text)
                 .setPositiveButton(R.string.ok, null)
@@ -529,7 +556,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
                     Toast.makeText(this, getString(R.string.import_done, count), Toast.LENGTH_SHORT).show();
                 }
                 if (!errors.isEmpty() && !isFinishing()) {
-                    new AlertDialog.Builder(this)
+                    new MaterialAlertDialogBuilder(this)
                             .setTitle(R.string.import_errors_title)
                             .setMessage(android.text.TextUtils.join("\n", errors))
                             .setPositiveButton(R.string.ok, null)
@@ -595,7 +622,7 @@ public final class MainActivity extends AppCompatActivity implements TrackAdapte
 
     @Override
     public void onDelete(Track t) {
-        new AlertDialog.Builder(this)
+        new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.delete_title)
                 .setMessage(getString(R.string.delete_message, t.title))
                 .setPositiveButton(R.string.delete_confirm, (d, w) -> {

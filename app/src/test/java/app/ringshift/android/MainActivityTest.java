@@ -92,7 +92,7 @@ public class MainActivityTest {
                 assertEquals(View.GONE, a.findViewById(R.id.emptyText).getVisibility());
                 assertTrue(((MaterialSwitch) a.findViewById(R.id.switchEnabled)).isChecked());
                 assertTrue(a.findViewById(R.id.btnNext).isEnabled());
-                assertEquals("Сейчас играет: Первая", ((TextView) a.findViewById(R.id.currentText)).getText().toString());
+                assertEquals("Сейчас играет\nПервая", ((TextView) a.findViewById(R.id.currentText)).getText().toString());
                 assertEquals("Следующая: Вторая", ((TextView) a.findViewById(R.id.nextText)).getText().toString());
                 assertTrue(((TextView) a.findViewById(R.id.statusText)).getText().toString().contains("случайно"));
                 assertEquals(View.VISIBLE, a.findViewById(R.id.errorCard).getVisibility());

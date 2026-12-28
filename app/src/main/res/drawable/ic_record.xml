@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Виниловая пластинка: блики и метка на «яблоке» делают поворот заметным -->
+    <path android:fillColor="#0B0F0E" android:pathData="M2,60a58,58 0,1 0,116 0a58,58 0,1 0,-116 0z" />
+    <path android:strokeWidth="0.8" android:strokeColor="#2EFFFFFF" android:pathData="M8,60a52,52 0,1 0,104 0a52,52 0,1 0,-104 0z" />
+    <path android:strokeWidth="0.8" android:strokeColor="#2EFFFFFF" android:pathData="M14,60a46,46 0,1 0,92 0a46,46 0,1 0,-92 0z" />
+    <path android:strokeWidth="0.8" android:strokeColor="#2EFFFFFF" android:pathData="M20,60a40,40 0,1 0,80 0a40,40 0,1 0,-80 0z" />
+    <path android:strokeWidth="0.8" android:strokeColor="#2EFFFFFF" android:pathData="M26,60a34,34 0,1 0,68 0a34,34 0,1 0,-68 0z" />
+    <path android:strokeWidth="0.8" android:strokeColor="#2EFFFFFF" android:pathData="M32,60a28,28 0,1 0,56 0a28,28 0,1 0,-56 0z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L68.1,2.6A58,58 0,0 1,105.7,24.3z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L76.0,4.2A58,58 0,0 1,100.3,18.3z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L82.7,6.6A58,58 0,0 1,94.9,13.7z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L51.9,117.4A58,58 0,0 1,14.3,95.7z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L44.0,115.8A58,58 0,0 1,19.7,101.7z" />
+    <path android:fillColor="#14FFFFFF" android:pathData="M60,60L37.3,113.4A58,58 0,0 1,25.1,106.3z" />
+    <path android:fillColor="#FFB74D" android:pathData="M39,60a21,21 0,1 0,42 0a21,21 0,1 0,-42 0z" />
+    <path android:fillColor="#2E1B00" android:pathData="M49.5,57h2.4v6h-2.4z M54.1,53h2.4v14h-2.4z M58.8,48.500h2.4v23h-2.4z M63.500,53h2.4v14h-2.4z M68.1,57h2.4v6h-2.4z" />
+</vector>
