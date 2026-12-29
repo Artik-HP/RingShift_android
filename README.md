@@ -104,3 +104,10 @@ MediaImporter — копирование выбранных файлов в Medi
 ```
 
 Нужны JDK 17+ и Android SDK (платформа 35). Windows: [BUILD_WINDOWS.md](BUILD_WINDOWS.md). CI: `.github/workflows/build.yml` собирает APK при каждом пуше/PR и выкладывает артефакт.
+
+## Выпуск релиза
+
+1. Увеличьте `versionCode` и `versionName` в `app/build.gradle` и добавьте раздел `## X.Y.Z` в `CHANGELOG.md`.
+2. Когда изменения окажутся в `main`, откройте на GitHub **Actions → Release → Run workflow** и запустите на ветке `main`. Либо отправьте тег: `git tag vX.Y.Z && git push origin vX.Y.Z`.
+
+`.github/workflows/release.yml` прогонит тесты и lint, соберёт APK и опубликует релиз с описанием из журнала изменений. Если тег не совпадает с версией приложения или такой релиз уже есть, выпуск остановится с ошибкой.
